@@ -50,6 +50,7 @@
 | 適用情境 | 對應 Skill / 工具 | 常用指令 / 用法範例 |
 | :--- | :--- | :--- |
 | 讓 AI 自己開瀏覽器測試與截圖 | `chrome-devtools MCP` | 透過 MCP 操作無頭瀏覽器點擊頁面、檢查 Console 報錯並截圖回傳 |
+| 寫完一鍵開 PR、自審並修到測試通過 | `/ship` *(Claude Code)* | 輸入 `/ship`（個人方案額度內可用；團隊版支援 PR Steward & Approvals） |
 | 讓 AI 自動修 Bug 直到通過測試 | `ralph-loop` | **⚠️ 務必加上上限參數**：`--max-iterations 5`（防止無限迴圈耗盡額度） |
 | 遠端從手機通訊軟體下達任務 | `Hermes Agent` | 搭配本地 Hermes 機器人，隨時從訊息平台觸發任務與接收回報 |
 | 把這次好用的流程沉澱成新 Skill | `skill-creator` | 用 `skill-creator` 封裝本次步驟，並自動跑 `eval` 驗證觸發準確率 |
