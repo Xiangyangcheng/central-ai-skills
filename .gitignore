@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
-node_modules/
 .DS_Store
-*.log
+Thumbs.db
 *.tmp
+*.bak
+.env

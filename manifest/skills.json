@@ -1,0 +1,350 @@
+[
+  {
+    "source": "hermes",
+    "skill": "advanced/archify",
+    "files": 1,
+    "bytes": 133
+  },
+  {
+    "source": "hermes",
+    "skill": "advanced/autoharness",
+    "files": 1,
+    "bytes": 505
+  },
+  {
+    "source": "hermes",
+    "skill": "advanced/harness2",
+    "files": 1,
+    "bytes": 125
+  },
+  {
+    "source": "hermes",
+    "skill": "advanced/playwright-cli",
+    "files": 1,
+    "bytes": 625
+  },
+  {
+    "source": "hermes",
+    "skill": "advanced/pstack",
+    "files": 1,
+    "bytes": 470
+  },
+  {
+    "source": "hermes",
+    "skill": "advanced/replica-skill",
+    "files": 1,
+    "bytes": 476
+  },
+  {
+    "source": "hermes",
+    "skill": "advanced/tri-agent-orchestrator",
+    "files": 1,
+    "bytes": 1167
+  },
+  {
+    "source": "hermes",
+    "skill": "curated/anthropic-skills",
+    "files": 1,
+    "bytes": 379
+  },
+  {
+    "source": "hermes",
+    "skill": "curated/billion-context",
+    "files": 1,
+    "bytes": 425
+  },
+  {
+    "source": "hermes",
+    "skill": "curated/gstack",
+    "files": 1,
+    "bytes": 359
+  },
+  {
+    "source": "hermes",
+    "skill": "curated/mattpocock-skills",
+    "files": 1,
+    "bytes": 342
+  },
+  {
+    "source": "hermes",
+    "skill": "curated/spec-kit",
+    "files": 1,
+    "bytes": 413
+  },
+  {
+    "source": "hermes",
+    "skill": "edu-learning-hub",
+    "files": 1,
+    "bytes": 2748
+  },
+  {
+    "source": "hermes",
+    "skill": "education/exam-cram-coach",
+    "files": 1,
+    "bytes": 2041
+  },
+  {
+    "source": "hermes",
+    "skill": "education/exam-tutor",
+    "files": 1,
+    "bytes": 2852
+  },
+  {
+    "source": "hermes",
+    "skill": "education/teaching-designer",
+    "files": 1,
+    "bytes": 2234
+  },
+  {
+    "source": "hermes",
+    "skill": "education/verification-and-audit-discipline",
+    "files": 1,
+    "bytes": 1100
+  },
+  {
+    "source": "hermes",
+    "skill": "env-health-verify",
+    "files": 1,
+    "bytes": 659
+  },
+  {
+    "source": "hermes",
+    "skill": "exam-maker",
+    "files": 1,
+    "bytes": 891
+  },
+  {
+    "source": "hermes",
+    "skill": "gemini-native-draw",
+    "files": 2,
+    "bytes": 3416
+  },
+  {
+    "source": "hermes",
+    "skill": "generate-image",
+    "files": 1,
+    "bytes": 3849
+  },
+  {
+    "source": "hermes",
+    "skill": "learning-agentos",
+    "files": 1,
+    "bytes": 2737
+  },
+  {
+    "source": "hermes",
+    "skill": "note-architect",
+    "files": 1,
+    "bytes": 1216
+  },
+  {
+    "source": "hermes",
+    "skill": "reg-collector",
+    "files": 1,
+    "bytes": 1118
+  },
+  {
+    "source": "hermes",
+    "skill": "reverse-engineer",
+    "files": 1,
+    "bytes": 717
+  },
+  {
+    "source": "hermes",
+    "skill": "reverse-engineer-anything",
+    "files": 7,
+    "bytes": 74505
+  },
+  {
+    "source": "hermes",
+    "skill": "tablet-anti-truncation-guard",
+    "files": 1,
+    "bytes": 2019
+  },
+  {
+    "source": "hermes",
+    "skill": "termux-disk-cleaner",
+    "files": 2,
+    "bytes": 3132
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/auto-verify-deliver",
+    "files": 1,
+    "bytes": 1446
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/clarify-first",
+    "files": 1,
+    "bytes": 3857
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/clean-deliverable",
+    "files": 1,
+    "bytes": 1011
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/code-review",
+    "files": 1,
+    "bytes": 1141
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/git-safe-commit",
+    "files": 1,
+    "bytes": 1382
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/llm-wiki",
+    "files": 1,
+    "bytes": 1790
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/memory-keeper",
+    "files": 1,
+    "bytes": 2817
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/systematic-debug",
+    "files": 1,
+    "bytes": 1216
+  },
+  {
+    "source": "hermes",
+    "skill": "workflow/termux-helper",
+    "files": 1,
+    "bytes": 1366
+  },
+  {
+    "source": "agents",
+    "skill": "board-exam-prep",
+    "files": 4,
+    "bytes": 35057
+  },
+  {
+    "source": "agents",
+    "skill": "competency-unpacker",
+    "files": 1,
+    "bytes": 18073
+  },
+  {
+    "source": "agents",
+    "skill": "coverage-audit",
+    "files": 1,
+    "bytes": 17713
+  },
+  {
+    "source": "agents",
+    "skill": "edu-exam-master",
+    "files": 1,
+    "bytes": 5191
+  },
+  {
+    "source": "agents",
+    "skill": "exam-prep-learning-plan-builder",
+    "files": 3,
+    "bytes": 39315
+  },
+  {
+    "source": "agents",
+    "skill": "exam-ready",
+    "files": 1,
+    "bytes": 3954
+  },
+  {
+    "source": "agents",
+    "skill": "gm-assessment-design",
+    "files": 1,
+    "bytes": 1997
+  },
+  {
+    "source": "agents",
+    "skill": "gm-concept-mapping",
+    "files": 1,
+    "bytes": 2060
+  },
+  {
+    "source": "agents",
+    "skill": "gm-domain20-learner-memory",
+    "files": 1,
+    "bytes": 2111
+  },
+  {
+    "source": "agents",
+    "skill": "termux-router-cleaner",
+    "files": 1,
+    "bytes": 1184
+  },
+  {
+    "source": "agents",
+    "skill": "universal-examprep-skill",
+    "files": 631,
+    "bytes": 24603945
+  },
+  {
+    "source": "agents",
+    "skill": "zn-distractor-error-analysis",
+    "files": 1,
+    "bytes": 2433
+  },
+  {
+    "source": "agents",
+    "skill": "zn-source-grounding",
+    "files": 1,
+    "bytes": 2145
+  },
+  {
+    "source": "knowledge-base",
+    "skill": "okf",
+    "files": 3,
+    "bytes": 10256
+  },
+  {
+    "source": "copilot",
+    "skill": "copilot-fetch-x",
+    "files": 4,
+    "bytes": 10411
+  },
+  {
+    "source": "copilot",
+    "skill": "copilot-youtube-transcript",
+    "files": 4,
+    "bytes": 10483
+  },
+  {
+    "source": "copilot",
+    "skill": "json-canvas",
+    "files": 2,
+    "bytes": 4582
+  },
+  {
+    "source": "copilot",
+    "skill": "obsidian-bases",
+    "files": 3,
+    "bytes": 7688
+  },
+  {
+    "source": "copilot",
+    "skill": "obsidian-cli",
+    "files": 1,
+    "bytes": 10719
+  },
+  {
+    "source": "copilot",
+    "skill": "obsidian-markdown",
+    "files": 1,
+    "bytes": 3051
+  },
+  {
+    "source": "vault",
+    "skill": "okf",
+    "files": 3,
+    "bytes": 10256
+  }
+]
