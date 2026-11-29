@@ -2,7 +2,7 @@
 set -e
 
 CENTRAL_DIR="$HOME/.central-skills"
-GITHUB_REPO_URL="https://github.com<您的倉庫名稱>.git"
+GITHUB_REPO_URL="https://github.com"
 HERMES_SKILLS_DIR="$HOME/.hermes/skills"
 OBSIDIAN_KB_DIR="$HOME/storage/shared/Obsidian/Vault/00_System_Skills"
 
@@ -36,6 +36,8 @@ echo "=== 步驟 3：自動推送到 GitHub 中央倉庫 ==="
 if [ ! -d "$CENTRAL_DIR/.git" ]; then
   git init -b main
   git remote add origin "$GITHUB_REPO_URL"
+else
+  git remote set-url origin "$GITHUB_REPO_URL"
 fi
 
 cat << 'GITIGNORE' > "$CENTRAL_DIR/.gitignore"
