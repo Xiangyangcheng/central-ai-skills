@@ -36,7 +36,7 @@ for src_name, src_root in SOURCES.items():
         dest_dir = CENTRAL / "sources" / src_name / rel_path
         if dest_dir.exists():
             shutil.rmtree(dest_dir)
-        shutil.copytree(skill_dir, dest_dir)
+        shutil.copytree(skill_dir, dest_dir, ignore=shutil.ignore_patterns(".git"))
         
         file_count = sum(1 for f in dest_dir.rglob("*") if f.is_file())
         total_bytes = sum(f.stat().st_size for f in dest_dir.rglob("*") if f.is_file())
