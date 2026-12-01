@@ -13,9 +13,13 @@ find "$BACKUP_DIR" -type f -mtime +7 -delete 2>/dev/null
 
 git add .
 if ! git diff-index --quiet HEAD -- 2>/dev/null; then
-  git commit -m "Auto-sync Layered Brain & Keywords: $(date '+%Y-%m-%d %H:%M')" >/dev/null 2>&1
+  git commit -m "Auto-sync All-In-One Brain & App Bridge: $(date '+%Y-%m-%d %H:%M')" >/dev/null 2>&1
 fi
 
 git fetch origin main >/dev/null 2>&1
 git merge -s recursive -X ours origin/main -m "Auto-merge with local priority" >/dev/null 2>&1
 git push -u origin main >/dev/null 2>&1
+
+if rclone listremotes 2>/dev/null | grep -q "gdrive:"; then
+  rclone sync "$MEM_DIR" "gdrive:AI_Central_Memory" --exclude "backups/**" >/dev/null 2>&1
+fi
