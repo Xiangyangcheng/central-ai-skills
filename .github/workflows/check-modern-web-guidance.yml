@@ -1,0 +1,35 @@
+name: Check Skills Format & Upstream Updates
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+jobs:
+  validate-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出技能庫程式碼
+        uses: actions/checkout@v4
+
+      - name: 驗證 SKILL.md 標頭格式
+        run: |
+          if ! grep -q "^name: modern-web-guidance" modern-web-guidance/SKILL.md; then
+            echo "❌ 錯誤：SKILL.md 缺少 name 標頭"
+            exit 1
+          fi
+          echo "✅ SKILL.md 格式驗證通過"
+
+      - name: 檢查 npm 上游最新版本
+        run: |
+          LATEST_VER=$(npm view modern-web-guidance version)
+          echo "目前官方最新版本為：$LATEST_VER"
+          echo "LATEST_VER=$LATEST_VER" >> $GITHUB_ENV
+
+      - name: 記錄版本狀態至 Job Summary
+        run: |
+          echo "### 🔍 Modern Web Guidance 狀態報告" >> $GITHUB_STEP_SUMMARY
+          echo "- **npm 最新版本**：\`${{ env.LATEST_VER }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **SKILL.md 狀態**：格式正常，已就緒" >> $GITHUB_STEP_SUMMARY
