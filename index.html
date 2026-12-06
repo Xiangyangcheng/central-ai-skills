@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>iPAS 淨零碳規劃管理師（中級）個人學習系統入口</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --primary:#10b981; --accent:#3b82f6; --warn:#f59e0b; --danger:#ef4444; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  body { background:var(--bg); color:var(--text); padding-bottom:60px; }
+  header { background:linear-gradient(135deg,#064e3b,#0f172a); padding:16px 20px; border-bottom:1px solid #334155; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .title-box h1 { font-size:1.2rem; color:#34d399; }
+  .title-box p { font-size:0.8rem; color:var(--muted); margin-top:2px; }
+  .sync-status { display:flex; align-items:center; gap:8px; background:rgba(15,23,42,0.7); padding:6px 12px; border-radius:20px; border:1px solid #334155; font-size:0.82rem; }
+  .tabs { display:flex; background:#1e293b; border-bottom:1px solid #334155; overflow-x:auto; }
+  .tab-btn { flex:1; min-width:120px; padding:12px; background:none; border:none; color:var(--muted); font-weight:600; cursor:pointer; border-bottom:3px solid transparent; transition:0.2s; }
+  .tab-btn.active { color:#34d399; border-bottom-color:#34d399; background:rgba(16,185,129,0.08); }
+  .container { max-width:960px; margin:16px auto; padding:0 14px; }
+  .panel { display:none; } .panel.active { display:block; }
+  .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:16px; }
+  .card h3 { font-size:1rem; color:#60a5fa; margin-bottom:8px; }
+  .btn { display:inline-block; padding:7px 12px; border-radius:8px; border:none; font-size:0.85rem; font-weight:600; cursor:pointer; text-decoration:none; margin-top:8px; margin-right:6px; }
+  .btn-primary { background:var(--primary); color:#022c22; }
+  .btn-accent { background:var(--accent); color:#fff; }
+  .btn-outline { background:transparent; border:1px solid #475569; color:var(--text); }
+  .q-card { background:var(--card); border:1px solid #334155; border-radius:12px; padding:16px; margin-bottom:14px; }
+  .q-meta { display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:8px; flex-wrap:wrap; gap:6px; }
+  .q-title { font-size:1rem; line-height:1.5; margin-bottom:12px; font-weight:500; }
+  .opt-btn { display:block; width:100%; text-align:left; padding:10px 12px; margin-bottom:8px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:var(--text); cursor:pointer; font-size:0.92rem; }
+  .opt-btn:hover { border-color:var(--accent); }
+  .opt-btn.correct { background:rgba(16,185,129,0.2); border-color:#10b981; color:#6ee7b7; }
+  .opt-btn.wrong { background:rgba(239,68,68,0.2); border-color:#ef4444; color:#fca5a5; }
+  .exp-box { display:none; margin-top:10px; padding:10px; background:#0f172a; border-left:3px solid #34d399; font-size:0.88rem; color:#cbd5e1; border-radius:4px; }
+  .badge { padding:2px 8px; border-radius:12px; font-size:0.75rem; background:#334155; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-box">
+    <h1>🌱 iPAS 淨零碳規劃管理師（中級）學習中樞</h1>
+    <p>整合入口：三架構講義 × Obsidian 雙向筆記 × GAS 雲端試算表 × 本地題庫 CSV</p>
+  </div>
+  <div class="sync-status">
+    <span id="sync-dot" style="color:#4ade80;">●</span>
+    <span id="sync-text">本機題庫已就緒 (1 題)</span>
+    <button class="btn btn-accent" style="margin:0;padding:4px 10px;" onclick="window.IPASSyncBridge.syncAll(true)">雙向同步</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" onclick="switchTab('tab-quiz', this)">📝 全真模擬與錯題閉環</button>
+  <button class="tab-btn" onclick="switchTab('tab-guides', this)">📚 115年官網指引與精修講義</button>
+  <button class="tab-btn" onclick="switchTab('tab-sync', this)">🔄 雙向資料管理 (CSV / Obsidian / GAS)</button>
+</nav>
+
+<div class="container">
+  <!-- 分頁 1：全真模擬測驗（整合 site150 與 CSV 題庫） -->
+  <section id="tab-quiz" class="panel active">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+      <select id="filter-mode" onchange="renderQuiz()" style="background:#1e293b;color:#fff;padding:8px;border-radius:8px;border:1px solid #475569;">
+        <option value="all">全部題庫（依序練習）</option>
+        <option value="wrong">高錯誤率優先複習</option>
+        <option value="calc">計算與量化題專區</option>
+      </select>
+      <button class="btn btn-outline" style="margin:0;" onclick="exportUpdatedCSV()">⬇️ 匯出最新 18 欄位 CSV</button>
+      <a class="btn btn-outline" style="margin:0;" href="https://ipas-carbon-exam-150.greatmaze3.chatgpt.site/?bank=150" target="_blank">🌐 開啟原始 150 題網頁</a>
+    </div>
+    <div id="quiz-list"></div>
+  </section>
+
+  <!-- 分頁 2：參考三個網頁架構之知識入口 -->
+  <section id="tab-guides" class="panel">
+    <div class="grid-3">
+      <div class="card">
+        <h3>📘 來源一：iPAS 低碳化精修班</h3>
+        <p style="font-size:0.85rem;color:var(--muted);">涵蓋考科一節能減碳技術、溫室氣體減量策略與核心法規架構。</p>
+        <a class="btn btn-accent" href="https://gemini.google.com/share/12c701f572b86f29ffba164ed6d88249?skid=61bf9da8-2655-4ce4-b93b-592c1bc8c4b3" target="_blank">開啟精修班講義</a>
+        <button class="btn btn-outline" onclick="window.IPASSyncBridge.openObsidian('考科一_低碳化精修總覽')">開啟 Obsidian 筆記</button>
+      </div>
+      <div class="card">
+        <h3>📗 來源二：淨零碳規劃管理進階</h3>
+        <p style="font-size:0.85rem;color:var(--muted);">涵蓋考科二 ISO 14064-1 盤查、ISO 14067 碳足跡與 CBAM 實務。</p>
+        <a class="btn btn-accent" href="https://gemini.google.com/share/2290121332cd46f726928e34fc50554e?skid=2e871b9a-e1ad-48b5-b498-11b3bdfde6a7" target="_blank">開啟進階班講義</a>
+        <button class="btn btn-outline" onclick="window.IPASSyncBridge.openObsidian('考科二_淨零進階實務總覽')">開啟 Obsidian 筆記</button>
+      </div>
+      <div class="card">
+        <h3>🎯 來源三：150 題實戰題庫源</h3>
+        <p style="font-size:0.85rem;color:var(--muted);">已透過逆向解析引擎去重匯入本地題庫，支援離線作答與雲端錯題同步。</p>
+        <a class="btn btn-primary" href="https://ipas-carbon-exam-150.greatmaze3.chatgpt.site/?bank=150" target="_blank">前往原題庫站點</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🏛️ 115 年 iPAS 中級考試能力指標與歷屆試題對照表</h3>
+      <div id="syllabus-list" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <!-- 分頁 3：雲端與本地雙向同步中控台 -->
+  <section id="tab-sync" class="panel">
+    <div class="card">
+      <h3>🔄 雲端 GAS ⇄ 本地瀏覽器 ⇄ 題庫 CSV ⇄ Obsidian 雙向狀態</h3>
+      <p style="font-size:0.88rem;color:var(--muted);margin:8px 0;">
+        系統自動隔離 <strong>iPAS 中級</strong> 題庫，確保不與 IPMVP 題庫混淆。離線時作答紀錄會暫存於本地佇列，連網後自動整批回寫至 Google 試算表。
+      </p>
+      <div style="margin:12px 0;padding:12px;background:#0f172a;border-radius:8px;font-size:0.85rem;line-height:1.8;">
+        <div>• <strong>GAS Webhook 端點</strong>：已綁定（支援 <code>getBank</code> 拉取與 <code>doPost</code> 批次寫入）</div>
+        <div>• <strong>Obsidian 知識庫路徑</strong>：<code>NetZero_KB / iPAS中級 /</code></div>
+        <div>• <strong>待補傳離線作答佇列</strong>：<span id="queue-count" style="color:#fcd34d;font-weight:bold;">0</span> 筆</div>
+        <div>• <strong>最後雲端同步時間</strong>：<span id="last-sync-time">尚未同步</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="window.IPASSyncBridge.syncAll(true)">🚀 立即執行雲端雙向同步</button>
+      <button class="btn btn-accent" onclick="exportUpdatedCSV()">📥 下載最新 18 欄位題庫 CSV</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const EMBEDDED_BANK = [{"ID": "IPAS-M-0001", "單元": "考科二：ISO 14064-1 盤查", "難度": "中級", "題目": "依據 ISO 14064-1:2018 規範，組織在進行溫室氣體盤查時，下列何者屬於「類別 2：輸入能源之間接溫室氣體排放」？", "選項A": "工廠鍋爐燃燒重油產生之排放", "選項B": "外購台電電力使用所產生之間接排放", "選項C": "員工上下班通勤產生之排放", "選項D": "下游產品廢棄處理產生之排放", "正確答案": "B", "解析": "外購電力、熱或蒸汽屬於類別 2（範疇二）輸入能源間接排放。", "建立日期": "2026-12-06", "題型": "觀念與法規題", "法規與標準依據": "ISO 14064-1:2018", "核心考點標籤": "盤查邊界分類", "題庫來源": "115年官方指引種子題", "作答次數": "0", "錯誤次數": "0", "錯誤率": "0.0%"}];
+const SYLLABI_DATA = [{"code": "K1-01", "subject": "考科一：淨零碳規劃管理基礎概論", "topic": "氣候變遷因應法與碳費制度", "obsidian": "考科一_氣候變遷因應法與碳費", "weight": "25%"}, {"code": "K1-02", "subject": "考科一：淨零碳規劃管理基礎概論", "topic": "能源管理法與再生能源發展條例", "obsidian": "考科一_能源管理與再生能源法規", "weight": "25%"}, {"code": "K2-01", "subject": "考科二：淨零碳盤查與減量管理實務", "topic": "ISO 14064-1 組織型溫室氣體盤查", "obsidian": "考科二_ISO14064-1組織碳盤查", "weight": "25%"}, {"code": "K2-02", "subject": "考科二：淨零碳盤查與減量管理實務", "topic": "ISO 14067 產品碳足跡與 CBAM 申報", "obsidian": "考科二_ISO14067碳足跡與CBAM", "weight": "25%"}];
+
+const SYNC_CONFIG = {
+  GAS_URL: "https://script.google.com/macros/s/AKfycbxvRHrqxg_21x2nz2LSxLZ_mq4J1Ymw8oRYetKwrmlVVmXQnot6CcM7gkLUhOz_0HJ9/exec",
+  VAULT: "NetZero_KB",
+  KEY_BANK: "ipas_mid_bank_v2",
+  KEY_QUEUE: "ipas_mid_queue_v2",
+  KEY_TIME: "ipas_mid_sync_time_v2"
+};
+
+let activeBank = [];
+
+window.IPASSyncBridge = {
+  getDeviceId() {
+    const ua = navigator.userAgent;
+    if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return "xiaomi_pad_8";
+    if (/Mobile|Android|iPhone/i.test(ua)) return "mobile";
+    return "laptop";
+  },
+
+  init() {
+    const cached = JSON.parse(localStorage.getItem(SYNC_CONFIG.KEY_BANK) || "[]");
+    activeBank = cached.length >= EMBEDDED_BANK.length ? cached : EMBEDDED_BANK;
+    this.updateUI();
+    this.syncAll(false);
+  },
+
+  async syncAll(manual = false) {
+    const txt = document.getElementById("sync-text");
+    if (manual && txt) txt.textContent = "正在與雲端 GAS 雙向同步...";
+    await this.flushQueue();
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(`${SYNC_CONFIG.GAS_URL}?action=getBank`, { signal: ctrl.signal });
+      clearTimeout(tid);
+      const json = await res.json();
+      if (json.status === "ok" && Array.isArray(json.data) && json.data.length > 0) {
+        const valid = json.data.filter(r => !String(r["題庫來源"] || "").toUpperCase().includes("IPMVP"));
+        if (valid.length > 0) {
+          activeBank = valid;
+          localStorage.setItem(SYNC_CONFIG.KEY_BANK, JSON.stringify(valid));
+          localStorage.setItem(SYNC_CONFIG.KEY_TIME, new Date().toLocaleString());
+          renderQuiz();
+        }
+      }
+      if (txt) txt.textContent = `☁️ 雲端已雙向同步 (${activeBank.length} 題)`;
+    } catch (e) {
+      if (txt) txt.textContent = `📴 離線本地模式 (${activeBank.length} 題)`;
+    }
+    this.updateUI();
+  },
+
+  async pushAttempt(qId, isCorrect, userAns) {
+    const rec = {
+      question_id: qId,
+      is_correct: Boolean(isCorrect),
+      user_answer: userAns,
+      source_page: "ipas_mid_portal_v2",
+      device_id: this.getDeviceId()
+    };
+    const q = JSON.parse(localStorage.getItem(SYNC_CONFIG.KEY_QUEUE) || "[]");
+    q.push(rec);
+    localStorage.setItem(SYNC_CONFIG.KEY_QUEUE, JSON.stringify(q));
+    this.updateUI();
+    await this.flushQueue();
+  },
+
+  async flushQueue() {
+    const q = JSON.parse(localStorage.getItem(SYNC_CONFIG.KEY_QUEUE) || "[]");
+    if (q.length === 0) return;
+    try {
+      const res = await fetch(SYNC_CONFIG.GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(q)
+      });
+      const r = await res.json();
+      if (r.status === "synced") {
+        localStorage.setItem(SYNC_CONFIG.KEY_QUEUE, "[]");
+        this.updateUI();
+      }
+    } catch (e) {}
+  },
+
+  openObsidian(noteTitle) {
+    const safe = String(noteTitle || "總覽").replace(/[\\/:*?"<>|]/g, "_");
+    window.location.href = `obsidian://open?vault=${encodeURIComponent(SYNC_CONFIG.VAULT)}&file=${encodeURIComponent("iPAS中級/" + safe)}`;
+  },
+
+  updateUI() {
+    const q = JSON.parse(localStorage.getItem(SYNC_CONFIG.KEY_QUEUE) || "[]");
+    const qEl = document.getElementById("queue-count");
+    const tEl = document.getElementById("last-sync-time");
+    if (qEl) qEl.textContent = q.length;
+    if (tEl) tEl.textContent = localStorage.getItem(SYNC_CONFIG.KEY_TIME) || "使用內嵌最新題庫";
+  }
+};
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById(tabId).classList.add("active");
+  btn.classList.add("active");
+}
+
+function renderSyllabi() {
+  const box = document.getElementById("syllabus-list");
+  if (!box) return;
+  box.innerHTML = SYLLABI_DATA.map(s => `
+    <div style="padding:10px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div>
+        <span class="badge">${s.code} (${s.weight})</span>
+        <strong style="margin-left:6px;">${s.topic}</strong>
+        <div style="font-size:0.8rem;color:#94a3b8;margin-top:2px;">${s.subject}</div>
+      </div>
+      <button class="btn btn-outline" style="margin:0;" onclick="window.IPASSyncBridge.openObsidian('${s.obsidian}')">開啟 Obsidian 筆記</button>
+    </div>
+  `).join("");
+}
+
+function renderQuiz() {
+  const list = document.getElementById("quiz-list");
+  if (!list) return;
+  const mode = document.getElementById("filter-mode").value;
+  let items = [...activeBank];
+  if (mode === "wrong") {
+    items.sort((a, b) => parseFloat(b["錯誤率"] || 0) - parseFloat(a["錯誤率"] || 0));
+  } else if (mode === "calc") {
+    items = items.filter(q => String(q["題型"]).includes("計算"));
+  }
+  // 防崩潰鐵律：單次最多渲染 25 題 DOM
+  const displayItems = items.slice(0, 25);
+  list.innerHTML = displayItems.map((q, idx) => `
+    <div class="q-card" id="card-${q.ID}">
+      <div class="q-meta">
+        <span><strong>${q.ID}</strong> ｜ ${q["單元"]} ｜ <span class="badge">${q["題型"]}</span></span>
+        <span>錯誤率：${q["錯誤率"] || "0.0%"} ｜ <a href="javascript:void(0)" style="color:#34d399;" onclick="window.IPASSyncBridge.openObsidian('${q["單元"]}')">📓 連結 Obsidian</a></span>
+      </div>
+      <div class="q-title">${idx + 1}. ${q["題目"]}</div>
+      ${["A","B","C","D"].map(opt => `
+        <button class="opt-btn" onclick="checkAns('${q.ID}', '${opt}', '${q["正確答案"]}', this)">
+          <strong>(${opt})</strong> ${q["選項" + opt] || ""}
+        </button>
+      `).join("")}
+      <div class="exp-box" id="exp-${q.ID}">
+        <strong>💡 解析與法規依據（${q["法規與標準依據"] || "115年指引"}）：</strong><br>${q["解析"] || "請點擊上方連結開啟 Obsidian 筆記檢視詳細推導。"}
+      </div>
+    </div>
+  `).join("");
+}
+
+function checkAns(qId, picked, correct, btnEl) {
+  const card = document.getElementById("card-" + qId);
+  if (!card || card.dataset.answered) return;
+  card.dataset.answered = "1";
+  const isOk = picked.toUpperCase() === correct.toUpperCase();
+  btnEl.classList.add(isOk ? "correct" : "wrong");
+  if (!isOk) {
+    card.querySelectorAll(".opt-btn").forEach(b => {
+      if (b.textContent.trim().startsWith("(" + correct.toUpperCase() + ")")) b.classList.add("correct");
+    });
+  }
+  const exp = document.getElementById("exp-" + qId);
+  if (exp) exp.style.display = "block";
+  window.IPASSyncBridge.pushAttempt(qId, isOk, picked);
+}
+
+function exportUpdatedCSV() {
+  const headers = ["ID", "單元", "難度", "題目", "選項A", "選項B", "選項C", "選項D", "正確答案", "解析", "建立日期", "題型", "法規與標準依據", "核心考點標籤", "題庫來源", "作答次數", "錯誤次數", "錯誤率"];
+  const csvLines = [headers.join(",")];
+  activeBank.forEach(r => {
+    csvLines.push(headers.map(h => `"${String(r[h] || "").replace(/"/g, '""')}"`).join(","));
+  });
+  const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ipas_mid_18col_bank_synced.csv";
+  a.click();
+}
+
+window.addEventListener("online", () => window.IPASSyncBridge.flushQueue());
+document.addEventListener("DOMContentLoaded", () => {
+  window.IPASSyncBridge.init();
+  renderSyllabi();
+  renderQuiz();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+[
+  {
+    "name": "anthropic-skills",
+    "files": 1,
+    "description": "套用官方標準技能設計與結構化文件處理規範（支援 Markdown、試算表與 PDF 結構化萃取）。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/anthropic-skills/SKILL.md"
+  },
+  {
+    "name": "archify",
+    "files": 1,
+    "description": "將程式碼或系統描述轉換為可互動的 HTML/SVG 架構圖、流程圖與時序圖。\\n---",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/archify/SKILL.md"
+  },
+  {
+    "name": "auto-verify-deliver",
+    "files": 1,
+    "description": "在計畫確認後，自動連續執行程式碼與測試；同步在當前目錄建立 CHECKLIST.md 檢查表，透過實際運行結果逐項驗證並勾選確認所有目標皆已達成。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/auto-verify-deliver/SKILL.md"
+  },
+  {
+    "name": "autoharness",
+    "files": 1,
+    "description": "在執行自動化任務外圍建立安全檢查閘門（輸入格式檢查、輸出結果驗證、失敗自動回滾），防止 AI 誤改正常檔案。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/autoharness/SKILL.md"
+  },
+  {
+    "name": "billion-context",
+    "files": 1,
+    "description": "長對話上下文壓縮與記憶提煉技術：將冗長日誌與文件濃縮為高密度摘要，節省 Token 並防止記憶遺忘。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/billion-context/SKILL.md"
+  },
+  {
+    "name": "board-exam-prep",
+    "files": 4,
+    "description": ">",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/board-exam-prep/SKILL.md"
+  },
+  {
+    "name": "clarify-first",
+    "files": 1,
+    "description": "在執行任何專案計畫、建立專案檔案、修改程式碼或呼叫系統工具之前，強制先將所有關鍵問題一次列出進行需求訪談；獲得使用者明確同意後，自動將計畫存成 PLAN.md 並開始執行。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/clarify-first/SKILL.md"
+  },
+  {
+    "name": "clean-deliverable",
+    "files": 1,
+    "description": "任務完成後，過濾所有繁瑣的內部思考過程、指令流水帳與冗餘日誌，僅輸出結構清晰、段落分明且可直接使用的最終成果摘要。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/clean-deliverable/SKILL.md"
+  },
+  {
+    "name": "code-review",
+    "files": 1,
+    "description": "在完成程式撰寫或接手現有程式碼時，從安全性、效能、可讀性與極簡原則（KISS/YAGNI）進行體檢，列出改進清單並取得同意後才進行重構。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/code-review/SKILL.md"
+  },
+  {
+    "name": "competency-unpacker",
+    "files": 1,
+    "description": "Unpack a broad standard or competency descriptor into specific, assessable success criteria and sub-skills. Use when interpreting curriculum standards or writing learning objectives.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/competency-unpacker/SKILL.md"
+  },
+  {
+    "name": "copilot-fetch-x",
+    "files": 4,
+    "description": "Fetch the content of an X (Twitter) post using Copilot Plus. Use when the user shares an x.com or twitter.com URL and wants its text or context. Requires an active Copilot Plus license.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/copilot-fetch-x/SKILL.md"
+  },
+  {
+    "name": "copilot-youtube-transcript",
+    "files": 4,
+    "description": "Fetch the transcript of a YouTube video using Copilot Plus. Use when the user shares a YouTube URL and wants its contents, a summary, or quotes. Requires an active Copilot Plus license.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/copilot-youtube-transcript/SKILL.md"
+  },
+  {
+    "name": "coverage-audit",
+    "files": 1,
+    "description": "Takes a curriculum framework and a statutory or accreditation requirement list; produces a coverage table, gap summary, and CSV showing which framework content covers each requirement and where gaps exist.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/coverage-audit/SKILL.md"
+  },
+  {
+    "name": "edu-exam-master",
+    "files": 1,
+    "description": "主 Skill：專為 IPMVP 與 iPAS 中級淨零碳規劃管理師考試設計的七階段學習筆記、出題與出題者視角誘答剖析主控規範。所有外部 skill 僅作為補充，不得覆蓋本主 Skill。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/edu-exam-master/SKILL.md"
+  },
+  {
+    "name": "edu-learning-hub",
+    "files": 1,
+    "description": "version: 3.0.0",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/edu-learning-hub/SKILL.md"
+  },
+  {
+    "name": "env-health-verify",
+    "files": 1,
+    "description": "檢查 Termux 本機已安裝套件狀態、剩餘儲存空間，以及 Hermes 雲端與試算表連線健康度。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/env-health-verify/SKILL.md"
+  },
+  {
+    "name": "exam-cram-coach",
+    "files": 1,
+    "description": "備考教練（Exam Cram Coach）：匯入講義、筆記或考綱，進行逐章節教學、自動出題測驗、錯題追蹤與考前重點整理。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/exam-cram-coach/SKILL.md"
+  },
+  {
+    "name": "exam-maker",
+    "files": 1,
+    "description": "依據七大主題結構化筆記產出實戰單選題與詳解",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/exam-maker/SKILL.md"
+  },
+  {
+    "name": "exam-prep-learning-plan-builder",
+    "files": 3,
+    "description": "Build a personalized, day-by-day study plan for an upcoming exam, certification, or test. Use this skill whenever someone mentions studying for an exam, prepping for a certification, needs a study schedule, is trying to pass a test by a certain date, or asks for help organizing exam prep, even if they don't use the word \"plan\" explicitly (e.g. \"I have my PMP in 6 weeks and don't know where to start\", \"help me study for the bar\", \"I need to prep for the AZ-900\"). Also use when someone wants to revise or adjust an existing study plan because their timeline changed, they fell behind, or their confidence in a topic shifted.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/exam-prep-learning-plan-builder/SKILL.md"
+  },
+  {
+    "name": "exam-ready",
+    "files": 1,
+    "description": ">",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/exam-ready/SKILL.md"
+  },
+  {
+    "name": "exam-tutor",
+    "files": 1,
+    "description": "專為考試複習與自學打造，先確認學習目標與程度後，啟動「一次一題」互動刷題與蘇格拉底引導模式（嚴禁提前劇透答案），並自動將答錯的題目與弱點寫入當前目錄的 MISTAKES.md。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/exam-tutor/SKILL.md"
+  },
+  {
+    "name": "gemini-native-draw",
+    "files": 2,
+    "description": "使用純 Python 標準庫呼叫 Google Gemini 原生生圖 API，產出 PNG 圖片並存入 Obsidian 附件夾。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/gemini-native-draw/SKILL.md"
+  },
+  {
+    "name": "generate-image",
+    "files": 1,
+    "description": ">-",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/generate-image/SKILL.md"
+  },
+  {
+    "name": "git-safe-commit",
+    "files": 1,
+    "description": "在執行 git add、commit 或 push 前，自動檢查是否誤在系統根目錄操作、是否包含敏感金鑰或龐大快取（如 .cargo、node_modules），生成繁體中文提交訊息並確認後才執行。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/git-safe-commit/SKILL.md"
+  },
+  {
+    "name": "gm-assessment-design",
+    "files": 1,
+    "description": "鎖定補充 Skill 1/5（GarethManning／評量設計／出題設計）：僅輔助 edu-exam-master 第 05 階段考題效度與評量藍圖設計，範圍鎖死 IPMVP 與 iPAS 中級，不得覆蓋主 Skill。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/gm-assessment-design/SKILL.md"
+  },
+  {
+    "name": "gm-concept-mapping",
+    "files": 1,
+    "description": "鎖定補充 Skill 2/5（GarethManning／概念圖解／核心架構）：僅輔助 edu-exam-master 第 02 與第 03 階段建構樹狀核心架構與概念關聯，範圍鎖死 IPMVP 與 iPAS 中級，不得覆蓋主 Skill。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/gm-concept-mapping/SKILL.md"
+  },
+  {
+    "name": "gm-domain20-learner-memory",
+    "files": 1,
+    "description": "鎖定補充 Skill 3/5（GarethManning／第 20 領域／學習者互動與記憶強化）：運用 retrieve-first、信心校準與漸進提示策略強化考前記憶與弱點診斷，範圍鎖死 IPMVP 與 iPAS 中級，不得覆蓋主 Skill。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/gm-domain20-learner-memory/SKILL.md"
+  },
+  {
+    "name": "gstack",
+    "files": 1,
+    "description": "產品與全端工程師協作模式：從使用者痛點出發規劃架構，執行嚴格的程式碼審查與自動化驗收。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/gstack/SKILL.md"
+  },
+  {
+    "name": "harness2",
+    "files": 1,
+    "description": "透過提案、測試、組合迴圈自動優化 Agent 提示詞與工作流護欄。\\n---",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/harness2/SKILL.md"
+  },
+  {
+    "name": "json-canvas",
+    "files": 2,
+    "description": "Create and edit JSON Canvas (.canvas) files with valid nodes, edges, groups, colors, layout, IDs, and referential integrity. Use for Obsidian Canvas files, visual maps, flowcharts, project boards, or any request involving the JSON Canvas format.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/json-canvas/SKILL.md"
+  },
+  {
+    "name": "learning-agentos",
+    "files": 1,
+    "description": "整合 Obsidian PARA 記憶庫、GAS 弱點同步與 iPAS 淨零碳／IPMVP 國家考試七大主題的自動化學習伴讀技能。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/learning-agentos/SKILL.md"
+  },
+  {
+    "name": "llm-wiki",
+    "files": 1,
+    "description": "執行 Karpathy LLM Wiki 四階段知識庫編譯工作流，支援 init（初始化）、ingest（消化素材並建立雙向連結）、query（基於維基查詢並回寫結晶）、lint（健康檢查與矛盾修復）。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/llm-wiki/SKILL.md"
+  },
+  {
+    "name": "mattpocock-skills",
+    "files": 1,
+    "description": "工程師實戰開發工作流：強調小步快跑、嚴格型別與防錯邊界檢查、先寫測試再重構。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/mattpocock-skills/SKILL.md"
+  },
+  {
+    "name": "memory-keeper",
+    "files": 1,
+    "description": "跨對話保存與接續專案執行記憶，自動維護專案獨立的 .memory/STATE.md 狀態快照與「已消化檔案清單」，強制 AI 下次啟動時直接讀取濃縮記憶，嚴禁重新掃描或讀取已處理過的原始大檔。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/memory-keeper/SKILL.md"
+  },
+  {
+    "name": "note-architect",
+    "files": 1,
+    "description": "將原始情報轉化為符合七大主題與 Obsidian 樹狀結構的學習筆記",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/note-architect/SKILL.md"
+  },
+  {
+    "name": "obsidian-bases",
+    "files": 3,
+    "description": "Create and edit Obsidian Bases (.base files) with valid YAML schemas, filters, formulas, properties, summaries, and views. Use for database-like Obsidian views or when the user mentions Bases, .base files, table/card/list views, filters, formulas, or summaries.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/obsidian-bases/SKILL.md"
+  },
+  {
+    "name": "obsidian-cli",
+    "files": 1,
+    "description": "Use the official Obsidian CLI when a task needs Obsidian's running app, index, configured features, command registry, or developer runtime. Use for currently open notes and tabs, workspace state, daily notes, typed properties, tasks, links/backlinks, Bases queries, template resolution, link-aware moves, plugin commands, and plugin/theme debugging; do not use it for ordinary filesystem operations.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/obsidian-cli/SKILL.md"
+  },
+  {
+    "name": "obsidian-markdown",
+    "files": 1,
+    "description": "Create and edit Obsidian-specific Markdown syntax, including wikilinks, embeds, block references and block IDs, callouts, properties, tags, aliases, and comments. Load before adding or changing any of these in a note.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/obsidian-markdown/SKILL.md"
+  },
+  {
+    "name": "okf",
+    "files": 3,
+    "description": "Author and maintain Open Knowledge Format (OKF) knowledge bundles — directories of markdown files with YAML frontmatter that capture curated domain knowledge (metrics, tables, datasets, playbooks, glossaries). Use when the user asks to create, generate, or update an OKF bundle, a knowledge bundle, or curated domain context for chat. Once authored, the bundle can be registered as an OKF knowledge source in supported LLM Hub ecosystem hosts.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/okf/SKILL.md"
+  },
+  {
+    "name": "playwright-cli",
+    "files": 1,
+    "description": "使用低 Token 消耗的 playwright-cli 指令進行網頁點擊、表單填寫與截圖測試；在 Android/Termux 環境下優先使用現有瀏覽器或遠端除錯埠，避免下載肥大核心。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/playwright-cli/SKILL.md"
+  },
+  {
+    "name": "pstack",
+    "files": 1,
+    "description": "執行嚴謹的工程除錯與開發流程：先重現問題並建立最小測試案例，確認失敗原因後再修改程式碼，最後驗證測試通過。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/pstack/SKILL.md"
+  },
+  {
+    "name": "reg-collector",
+    "files": 1,
+    "description": "永續、能源與認證官方考情與法規搜集員",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/reg-collector/SKILL.md"
+  },
+  {
+    "name": "replica-skill",
+    "files": 1,
+    "description": "分析現有專案的操作步驟、腳本結構或網頁流程，將其自動提煉並封裝成可重複使用的標準繁體中文 SKILL.md 檔案。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/replica-skill/SKILL.md"
+  },
+  {
+    "name": "reverse-engineer",
+    "files": 1,
+    "description": "Systematic black-box and white-box reverse engineering workflow for binaries, APKs, APIs, and scripts.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/reverse-engineer/SKILL.md"
+  },
+  {
+    "name": "reverse-engineer-anything",
+    "files": 7,
+    "description": "Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. Use shipped-artifact or requested runtime evidence to explain features, compare versions, decompile code, or guide a reconstruction. Skip REA for ordinary source-repository architecture analysis.",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/reverse-engineer-anything/SKILL.md"
+  },
+  {
+    "name": "spec-kit",
+    "files": 1,
+    "description": "規格驅動開發規範：先寫清楚功能規格、輸入輸出格式與驗收標準（PLAN.md），確認後才允許生成實作程式碼。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/spec-kit/SKILL.md"
+  },
+  {
+    "name": "systematic-debug",
+    "files": 1,
+    "description": "當遇到程式報錯、指令失敗或非預期行為時，強制先收集錯誤日誌與分析根本原因（Root Cause），列出修復方案並經使用者確認後，才允許修改程式碼。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/systematic-debug/SKILL.md"
+  },
+  {
+    "name": "tablet-anti-truncation-guard",
+    "files": 1,
+    "description": "version: 2.0.0",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/tablet-anti-truncation-guard/SKILL.md"
+  },
+  {
+    "name": "teaching-designer",
+    "files": 1,
+    "description": "專為教師與課程設計者打造，在撰寫教案、講義或考卷前，強制先一次問完教學對象、課綱範圍、題型與難度比例；確認藍圖後才生成 SYLLABUS.md 與完整試題檔案。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/teaching-designer/SKILL.md"
+  },
+  {
+    "name": "termux-disk-cleaner",
+    "files": 2,
+    "description": "Android 平板 Termux 專屬硬體空間清理與瘦身專家。執行「先掃描確認、再安全清理」流程，釋放套件快取、AI 開發殘留與大型暫存檔。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/termux-disk-cleaner/SKILL.md"
+  },
+  {
+    "name": "termux-helper",
+    "files": 1,
+    "description": "專為 Android Termux 環境設計，在安裝套件或執行系統指令前，優先檢查 pkg 預編譯包以避免漫長的 C++/Rust 本地編譯，並自動避開 Android 權限與路徑限制。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/termux-helper/SKILL.md"
+  },
+  {
+    "name": "termux-router-cleaner",
+    "files": 1,
+    "description": "一鍵清理 Termux 本地路由器與知識庫的殘留快取、日誌與暫存檔，並自動檢測補齊缺失的 Node.js 套件與設定檔。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/termux-router-cleaner/SKILL.md"
+  },
+  {
+    "name": "tri-agent-orchestrator",
+    "files": 1,
+    "description": "協調 Hermes、Gemini CLI 與 Claude Code 之間的記憶交接、任務分工編排，並在每次任務完成後執行自動調優與規則沉澱。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/tri-agent-orchestrator/SKILL.md"
+  },
+  {
+    "name": "universal-examprep-skill",
+    "files": 603,
+    "description": "帮助学生在临考前进行结构化极速复习：解析课程资料/大纲/重点，按章节生成 wiki 知识库与标准题库，组织针对性刷题与判分，并记录复习进度和错题。当用户即将考试、需要快速复习计划、练习题、错题复盘或考前小抄时使用（关键词：期末/备考/复习/刷题/划重点/错题；exam, cram, study plan, quiz, review）。不适用于长期学习规划、与考试无关的写作或编程任务。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/universal-examprep-skill/SKILL.md"
+  },
+  {
+    "name": "verification-and-audit-discipline",
+    "files": 1,
+    "description": "工程與驗證稽核鐵律：禁止未經真實執行的虛假回報，規定精準驗證網頁 HTML 與指令證據的方法。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/verification-and-audit-discipline/SKILL.md"
+  },
+  {
+    "name": "zn-distractor-error-analysis",
+    "files": 1,
+    "description": "鎖定補充 Skill 5/5（ZeKaiNie／誘答設計／錯題剖析）：強化考場陷阱選項設計與出題者視角逐項誘答剖析，範圍鎖死 IPMVP 與 iPAS 中級，不得覆蓋主 Skill。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/zn-distractor-error-analysis/SKILL.md"
+  },
+  {
+    "name": "zn-source-grounding",
+    "files": 1,
+    "description": "鎖定補充 Skill 4/5（ZeKaiNie／講義溯源防幻覺／依據本地講義出題）：強制所有考點、公式與試題溯源本地講義，超綱或不確定一律標「待查核」，範圍鎖死 IPMVP 與 iPAS 中級，不得覆蓋主 Skill。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/zn-source-grounding/SKILL.md"
+  }
+]
