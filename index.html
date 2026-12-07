@@ -1,35 +1,47 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iPAS 淨零碳備考工作台</title>
-<style>body{margin:0;font-family:system-ui;display:flex;background:#f4f7f3}aside{width:290px;background:#123332;color:#fff;padding:20px;min-height:100vh}aside a{display:block;color:#d6ece5;text-decoration:none;padding:10px;border-radius:10px}aside a.on{background:#3ecf8a;color:#123332;font-weight:700}main{flex:1;padding:20px}header{background:#fff;padding:12px 16px;border-radius:14px}.hero{background:linear-gradient(135deg,#123332,#1a5a4a);color:#fff;border-radius:22px;padding:28px;margin:16px 0}.badge{background:#3ecf8a;color:#123332;padding:6px 10px;border-radius:99px;font-weight:700}button{padding:12px 16px;border:0;border-radius:12px;background:#3ecf8a;font-weight:700;margin:6px 6px 0 0}button.sec{background:#fff;border:1px solid #ddd}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#fff;border-radius:16px;padding:16px}.opt{display:block;width:100%;text-align:left;background:#f1f3f5;margin:6px 0}.opt.sel{background:#123332;color:#fff}</style></head><body>
+<style>body{margin:0;font-family:system-ui;display:flex;background:#f4f7f3}aside{width:290px;background:#123332;color:#fff;padding:20px;min-height:100vh}aside a{display:block;color:#d6ece5;text-decoration:none;padding:10px;border-radius:10px}aside a.on{background:#3ecf8a;color:#123332;font-weight:700}main{flex:1;padding:20px}header{background:#fff;padding:12px 16px;border-radius:14px}.hero{background:linear-gradient(135deg,#123332,#1a5a4a);color:#fff;border-radius:22px;padding:28px;margin:16px 0}.badge{background:#3ecf8a;color:#123332;padding:6px 10px;border-radius:99px;font-weight:700}button{padding:12px 16px;border:0;border-radius:12px;background:#3ecf8a;font-weight:700;margin:6px 6px 0 0}button.sec{background:#fff;border:1px solid #ddd}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#fff;border-radius:16px;padding:16px}.opt{display:block;width:100%;text-align:left;background:#f1f3f5;margin:6px 0}.opt.sel{background:#123332;color:#fff}</style></head><body>
 <aside><b>🌿 iPAS 淨零碳管理</b><br><small>114年低碳化精修班 / 淨零碳規劃管理進階培訓</small><p>課程學習進度 0%</p><p>已讀 0/16 章 題庫 <span id="bankCount">--</span> 題</p><a class="on" href="#">學習總覽儀表板</a><a href="#">01 碳管理趨勢及策略 (考科1|4章)</a><a href="#">02 溫室氣體盤查解析 (ISO 14064-1|6章)</a><a href="#">03 產品碳足跡盤查 (ISO 14067|6章)</a><a href="#">互動計算實驗室</a><a href="#">iPAS考點測驗中心</a><p><small>教材：經濟部產業發展署 114年1月公版教材 (共537頁)<br>授課講師：陳政叡</small></p></aside>
-<main><header><b>淨零碳備考工作台 / iPAS 中級能力鑑定</b> <span id="gasStatus" style="font-size:13px;color:#888">GAS: 未設定</span></header>
-<div class="hero"><span class="badge">經濟部產業發展署 | 114年公版教材完整整合</span><p>115年 iPAS 淨零碳規劃管理師中級能力鑑定對應課程</p><h1>iPAS 淨零碳規劃管理師<br>低碳化精修班教學網站</h1><h2>淨零碳備考工作台</h2><p>系統化整合「碳管理趨勢及策略」、「ISO 14064-1 溫室氣體盤查」與「ISO 14067 產品碳足跡」三大公版簡報，內建 4 大實務計算工具與 55 題官方模擬樣題。</p><button onclick="startExam()">開始單元一課程 / 開始 5 題</button><button class="sec" onclick="startExam()">演練官方樣題</button><button class="sec" onclick="loadQuestions()">重新載入 GAS 題庫</button></div>
+<main><header><b>淨零碳備考工作台 / iPAS 中級能力鑑定</b> <span id="gasStatus" style="font-size:13px;color:#888">GAS: 連線中...</span></header>
+<div class="hero"><span class="badge">經濟部產業發展署 | 114年公版教材完整整合</span><p>115年 iPAS 淨零碳規劃管理師中級能力鑑定對應課程</p><h1>iPAS 淨零碳規劃管理師<br>低碳化精修班教學網站</h1><h2>淨零碳備考工作台</h2><p>系統化整合「碳管理趨勢及策略」、「ISO 14064-1 溫室氣體盤查」與「ISO 14067 產品碳足跡」三大公版簡報，內建 4 大實務計算工具與 55 題官方模擬樣題。</p><button id="startBtn" onclick="startExam()">開始 5 題</button><button class="sec" onclick="startExam('考科一')">舊版·考科一·L21</button><button class="sec" onclick="startExam('考科二')">舊版·考科二·L22</button><button class="sec" onclick="loadQuestions()">重新載入 GAS 題庫</button></div>
 <div class="grid"><div class="card">章節研讀進度<br><b>0/16章</b></div><div class="card">樣題作答進度<br><b><span id="s2">0</span>題</b></div><div class="card">累計答對率<br><b id="s3">--%</b></div><div class="card">錯題本待複習<br><b id="s4">0題</b></div></div>
 <div class="card" style="margin-top:12px"><b>答題者 · <span id="nm">訪客 E2DB1343</span></b> <button class="sec" onclick="let n=prompt('輸入姓名或代號');if(n)document.getElementById('nm').textContent=n">設定姓名或代號</button></div>
-<div class="card" style="margin-top:12px"><b>練習科目</b><br><button onclick="startExam('考科一')">舊版·考科一·L21</button><button onclick="startExam('考科二')">舊版·考科二·L22</button><button onclick="startExam()">計算專題</button></div>
-<div class="card" style="margin-top:12px"><h3>iPAS考點測驗中心（先出題不附答案 → 交卷 → 只解析錯題）</h3><div id="examBox"><p>按上方按鈕開始，題目從 GAS 題庫讀取。</p></div></div>
+<div class="card" style="margin-top:12px"><h3>iPAS考點測驗中心（先出題不附答案 → 交卷 → 只解析錯題）</h3><div id="examBox"><p>按上方按鈕開始，題目從 GAS 題庫讀取，GAS 5 秒沒回就用本地備用題，不會死當。</p></div></div>
 </main>
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbxHnGD95pG3azixVSPcNP8i45F9oXbXRsFoZkikCWsIgpnr4miPvZJ5ORL-2nPqsRo/exec';
-let Q=[], ans={}, total=0, correct=0, wrong=[];
+const FALLBACK = [{id:'IPAS-M-0001', q:'依據 ISO 14064-1，下列何者屬於範疇二？', o:['工廠鍋爐燃燒','外購台電電力使用','員工上下班通勤','下游產品廢棄處理'], a:'B', ex:'範疇二為外購電力、熱或蒸氣', calc:''}];
+let Q=[], ans={}, total=0, correct=0, wrong=[], busy=false;
+async function fetchTimeout(url, ms){
+  const c = new AbortController(); const t = setTimeout(()=>c.abort(), ms);
+  try{ const r = await fetch(url, {signal:c.signal}); clearTimeout(t); return r; }catch(e){ clearTimeout(t); throw e; }
+}
 async function loadQuestions(subject){
   try{
     const url = GAS_URL + '?action=questions' + (subject ? '&subject='+encodeURIComponent(subject) : '');
-    const r = await fetch(url); const j = await r.json();
+    const r = await fetchTimeout(url, 5000); const j = await r.json();
     Q = (j.data||[]).map(x=>({id:x['ID'], q:x['題目'], o:[x['選項A'],x['選項B'],x['選項C'],x['選項D']], a:x['正確答案'], ex:x['解析']||'', calc:x['計算式']||''}));
+    if(!Q.length) Q = FALLBACK.slice();
     document.getElementById('bankCount').textContent = Q.length;
     document.getElementById('gasStatus').textContent = 'GAS: 已連線 '+Q.length+' 題';
     return Q;
-  }catch(e){ document.getElementById('gasStatus').textContent='GAS: 連線失敗 '+e; return []; }
+  }catch(e){
+    Q = FALLBACK.slice();
+    document.getElementById('bankCount').textContent = Q.length + ' (本地)';
+    document.getElementById('gasStatus').textContent = 'GAS: 超時，改用本地備用題';
+    return Q;
+  }
 }
 async function startExam(subject){
+  if(busy) return; busy=true;
+  const btn = document.getElementById('startBtn'); btn.disabled=true; btn.textContent='載入中...';
+  document.getElementById('examBox').innerHTML='<p>載入中... GAS 5 秒沒回就用本地題，不會死當。</p>';
   const qs = await loadQuestions(subject);
-  if(!qs.length){ document.getElementById('examBox').innerHTML='<p>題庫是空的，請先在 Questions 填 5 題，或檢查 GAS_URL。</p>'; return; }
   const use = qs.slice(0,5); ans={};
   let h='';
   use.forEach((q,i)=>{ h+='<div><b>'+(i+1)+'. ['+q.id+'] '+q.q+'</b>'; ['A','B','C','D'].forEach((L,j)=>{ h+='<button class="opt" onclick="ans[\''+q.id+'\']=\''+L+'\';this.parentNode.querySelectorAll(\'.opt\').forEach(e=>e.classList.remove(\'sel\'));this.classList.add(\'sel\')">'+L+'. '+q.o[j]+'</button>'; }); h+='</div>'; });
   h+='<button onclick="grade()">交卷批改</button>';
   document.getElementById('examBox').innerHTML=h;
-  window._use = use;
+  window._use = use; busy=false; btn.disabled=false; btn.textContent='開始 5 題';
 }
 async function grade(){
   const use = window._use||[]; let s=0, wrongList=[];
@@ -40,7 +52,8 @@ async function grade(){
   document.getElementById('s2').textContent=total; document.getElementById('s3').textContent=Math.round(correct/total*100)+'%'; document.getElementById('s4').textContent=wrong.length+'題';
   const score = Math.round(s/use.length*100);
   document.getElementById('examBox').innerHTML='<h3>成績：'+score+' 分 '+(score>=80?'✅ 合格':'❌ 未合格')+'（答對 '+s+'/'+use.length+'）</h3>'+h;
-  try{ await fetch(GAS_URL,{method:'POST', body: JSON.stringify({type:'result', name: document.getElementById('nm').textContent, subject:'考科', correct:s, total:use.length, score})}); if(wrongList.length) await fetch(GAS_URL,{method:'POST', body: JSON.stringify({type:'wrong', name: document.getElementById('nm').textContent, wrong: wrongList.map(w=>w.id), pick: wrongList.map(w=>w.pick).join(',')})}); }catch(e){}
+  try{ await fetch(GAS_URL,{method:'POST', mode:'no-cors', body: JSON.stringify({type:'result', name: document.getElementById('nm').textContent, subject:'考科', correct:s, total:use.length, score})}); }catch(e){}
+  try{ if(wrongList.length) await fetch(GAS_URL,{method:'POST', mode:'no-cors', body: JSON.stringify({type:'wrong', name: document.getElementById('nm').textContent, wrong: wrongList.map(w=>w.id), pick: wrongList.map(w=>w.pick).join(',')})}); }catch(e){}
 }
 loadQuestions();
 </script></body></html>
