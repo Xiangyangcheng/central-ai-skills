@@ -594,6 +594,35 @@ const HEADERS_15 = [
   "來源頁碼"
 ];
 
+// 15 欄絕對對位索引（0-based，嚴禁使用舊 18 欄位置）：
+// A(0)=ID, B(1)=考科, C(2)=章節, D(3)=題型1, E(4)=題型2, F(5)=題型3, G(6)=題目,
+// H(7)=選項A, I(8)=選項B, J(9)=選項C, K(10)=選項D, L(11)=正確答案,
+// M(12)=解析, N(13)=計算式, O(14)=來源頁碼
+const COL15 = Object.freeze({
+  ID: 0,       // A
+  SUBJECT: 1,  // B
+  CHAPTER: 2,  // C
+  TYPE1: 3,    // D
+  TYPE2: 4,    // E
+  TYPE3: 5,    // F
+  QUESTION: 6, // G
+  OPT_A: 7,    // H
+  OPT_B: 8,    // I
+  OPT_C: 9,    // J
+  OPT_D: 10,   // K
+  ANSWER: 11,  // L
+  EXPLAIN: 12, // M
+  CALC: 13,    // N
+  SOURCE: 14   // O
+});
+
+const OPTION_FIELDS_15 = Object.freeze([
+  { key: "A", field: "選項A", col: "H", idx: COL15.OPT_A },
+  { key: "B", field: "選項B", col: "I", idx: COL15.OPT_B },
+  { key: "C", field: "選項C", col: "J", idx: COL15.OPT_C },
+  { key: "D", field: "選項D", col: "K", idx: COL15.OPT_D }
+]);
+
 const PASS_SCORE = 80;
 const GAS_URL_PLACEHOLDER = "REPLACE_WITH_NEW_15NRH_GAS_EXEC_URL";
 
@@ -616,7 +645,8 @@ let gasState = {
   connected: false,
   reason: "尚未連線",
   count: 0,
-  lastSync: ""
+  lastSync: "",
+  alignmentWarning: ""
 };
 let session = {
   list: [],
@@ -683,15 +713,96 @@ function saveQueue(q) {
   if (el) el.textContent = String(q.length);
 }
 
+function toTrimmedStr(val) {
+  return String(val === undefined || val === null ? "" : val).trim();
+}
+
+function normalizeAnswerLetter(val) {
+  const s = toTrimmedStr(val).toUpperCase();
+  if (/^[A-D]$/.test(s)) return s;
+  const m = s.match(/^(?:選項\s*|答案\s*[:：]?\s*)?[\(（]?([A-D])[\)）]?$/);
+  return m ? m[1] : s;
+}
+
+function pickField(raw, keys) {
+  for (const k of keys) {
+    if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== "") {
+      return toTrimmedStr(raw[k]);
+    }
+  }
+  return "";
+}
+
+function buildItemFrom15Row(row) {
+  const item = {
+    "ID": toTrimmedStr(row[COL15.ID]),
+    "考科": toTrimmedStr(row[COL15.SUBJECT]),
+    "章節": toTrimmedStr(row[COL15.CHAPTER]),
+    "題型1": toTrimmedStr(row[COL15.TYPE1]),
+    "題型2": toTrimmedStr(row[COL15.TYPE2]),
+    "題型3": toTrimmedStr(row[COL15.TYPE3]),
+    "題目": toTrimmedStr(row[COL15.QUESTION]),
+    "選項A": toTrimmedStr(row[COL15.OPT_A]),              // H 欄 (index 7)
+    "選項B": toTrimmedStr(row[COL15.OPT_B]),              // I 欄 (index 8)
+    "選項C": toTrimmedStr(row[COL15.OPT_C]),              // J 欄 (index 9)
+    "選項D": toTrimmedStr(row[COL15.OPT_D]),              // K 欄 (index 10)
+    "正確答案": normalizeAnswerLetter(row[COL15.ANSWER]), // L 欄 (index 11)
+    "解析": toTrimmedStr(row[COL15.EXPLAIN]),
+    "計算式": toTrimmedStr(row[COL15.CALC]),
+    "來源頁碼": toTrimmedStr(row[COL15.SOURCE])
+  };
+  if (!item["ID"] || item["ID"] === "ID" || !item["題目"] || item["題目"] === "題目") return null;
+  return item;
+}
+
 function normalizeQuestion15(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const item = {};
-  HEADERS_15.forEach(h => {
-    item[h] = String(raw[h] === undefined || raw[h] === null ? "" : raw[h]).trim();
-  });
-  item["正確答案"] = item["正確答案"].toUpperCase();
-  if (!item["ID"] || !item["題目"]) return null;
+
+  // 1) 列陣列格式：嚴格依 15 欄位置對位（H=7 選項A、I=8 選項B、J=9 選項C、K=10 選項D、L=11 正確答案）
+  if (Array.isArray(raw)) {
+    return buildItemFrom15Row(raw);
+  }
+  if (Array.isArray(raw.row) && raw.row.length >= 12) {
+    return buildItemFrom15Row(raw.row);
+  }
+  if (Array.isArray(raw.cells) && raw.cells.length >= 12) {
+    return buildItemFrom15Row(raw.cells);
+  }
+
+  // 2) 物件格式：嚴格依 15 欄鍵名與 H/I/J/K/L 欄位對位（絕不讀取 18 欄舊位置）
+  const item = {
+    "ID": pickField(raw, ["ID", "A"]),
+    "考科": pickField(raw, ["考科", "B"]),
+    "章節": pickField(raw, ["章節", "C"]),
+    "題型1": pickField(raw, ["題型1", "D"]),
+    "題型2": pickField(raw, ["題型2", "E"]),
+    "題型3": pickField(raw, ["題型3", "F"]),
+    "題目": pickField(raw, ["題目", "G"]),
+    "選項A": pickField(raw, ["選項A", "選項 A", "H"]),                              // H 欄
+    "選項B": pickField(raw, ["選項B", "選項 B", "I"]),                              // I 欄
+    "選項C": pickField(raw, ["選項C", "選項 C", "J"]),                              // J 欄
+    "選項D": pickField(raw, ["選項D", "選項 D", "K"]),                              // K 欄
+    "正確答案": normalizeAnswerLetter(pickField(raw, ["正確答案", "答案", "L"])),    // L 欄
+    "解析": pickField(raw, ["解析", "M"]),
+    "計算式": pickField(raw, ["計算式", "N"]),
+    "來源頁碼": pickField(raw, ["來源頁碼", "O"])
+  };
+
+  if (!item["ID"] || item["ID"] === "ID" || !item["題目"] || item["題目"] === "題目") return null;
   return item;
+}
+
+function detectAlignmentWarning(items) {
+  if (!Array.isArray(items) || items.length === 0) return "";
+  const bad = items.filter(q => {
+    const ansOk = /^[A-D]$/.test(q["正確答案"]);
+    const optLooksLikeAns = /^[A-D]$/i.test(q["選項B"]) && !ansOk;
+    const missingOpts = !q["選項A"] || !q["選項B"] || !q["選項C"] || !q["選項D"];
+    return optLooksLikeAns || (!ansOk && missingOpts);
+  });
+  if (bad.length === 0) return "";
+  const sample = bad[0];
+  return `偵測到 ${bad.length} 題回傳欄位疑有錯位（範例 ${sample["ID"]}：選項A="${sample["選項A"].slice(0, 14)}"、選項B="${sample["選項B"].slice(0, 14)}"、正確答案="${sample["正確答案"]}"）。請確認已部署 v8.1 15 欄 Code.gs（H=選項A、I=選項B、J=選項C、K=選項D、L=正確答案）。`;
 }
 
 function formatQuestionTypes(q) {
@@ -714,13 +825,24 @@ function updateConnectionIndicators() {
   if (dUrl) dUrl.textContent = url || "尚未設定（請填入 15NRH... 部署後之 exec URL）";
 
   if (gasState.connected && bank.length > 0) {
-    if (dot) dot.style.color = "#10b981";
-    if (st) st.textContent = `GAS 已連線 (${bank.length} 題)`;
-    if (dSt) dSt.textContent = `已連線（15 欄正式庫共 ${bank.length} 題｜更新：${gasState.lastSync}）`;
-    if (kpiSub) kpiSub.textContent = `GAS 正式題庫已連線（${gasState.lastSync}）`;
+    const hasWarn = Boolean(gasState.alignmentWarning);
+    if (dot) dot.style.color = hasWarn ? "#f59e0b" : "#10b981";
+    if (st) st.textContent = hasWarn ? `GAS 欄位告警 (${bank.length} 題)` : `GAS 已連線 (${bank.length} 題)`;
+    if (dSt) {
+      dSt.textContent = hasWarn
+        ? `已連線但欄位對位異常：${gasState.alignmentWarning}`
+        : `已連線（15 欄正式庫共 ${bank.length} 題｜更新：${gasState.lastSync}）`;
+    }
+    if (kpiSub) {
+      kpiSub.textContent = hasWarn
+        ? `⚠️ 欄位異常，請檢核 GAS Code.gs`
+        : `GAS 正式題庫已連線（${gasState.lastSync}）`;
+    }
     if (homeNote) {
-      homeNote.style.color = "var(--emerald-dark)";
-      homeNote.textContent = `GAS 已連線（${bank.length} 題，15 欄規格）`;
+      homeNote.style.color = hasWarn ? "#b45309" : "var(--emerald-dark)";
+      homeNote.textContent = hasWarn
+        ? `⚠️ ${gasState.alignmentWarning}`
+        : `GAS 已連線（${bank.length} 題，15 欄 H/I/J/K/L 對位）`;
     }
   } else {
     if (dot) dot.style.color = "#ef4444";
@@ -765,7 +887,8 @@ window.IPASSyncBridge = {
         connected: false,
         reason: "尚未設定 15NRH GAS Exec URL",
         count: 0,
-        lastSync: ""
+        lastSync: "",
+        alignmentWarning: ""
       };
       updateConnectionIndicators();
       refreshAllViews();
@@ -789,18 +912,24 @@ window.IPASSyncBridge = {
       }
       const json = await res.json();
       const isOk = json && (json.ok === true || json.status === "ok");
-      if (!isOk || !Array.isArray(json.data)) {
+      const rawRows = json && (
+        Array.isArray(json.data) ? json.data
+          : (Array.isArray(json.rows) ? json.rows
+            : (Array.isArray(json.values) ? json.values : null))
+      );
+      if (!isOk || !rawRows) {
         throw new Error((json && json.error) || "GAS 回傳格式不符 v8.1（缺少 ok:true 或 data 陣列）");
       }
 
-      const valid = json.data.map(normalizeQuestion15).filter(Boolean);
+      const valid = rawRows.map(normalizeQuestion15).filter(Boolean);
       if (valid.length === 0) {
         bank = [];
         gasState = {
           connected: false,
           reason: "GAS Questions 分頁目前 0 題",
           count: 0,
-          lastSync: ""
+          lastSync: "",
+          alignmentWarning: ""
         };
         updateConnectionIndicators();
         refreshAllViews();
@@ -812,7 +941,8 @@ window.IPASSyncBridge = {
         connected: true,
         reason: "OK",
         count: bank.length,
-        lastSync: new Date().toLocaleTimeString("zh-TW", { hour12: false })
+        lastSync: new Date().toLocaleTimeString("zh-TW", { hour12: false }),
+        alignmentWarning: detectAlignmentWarning(bank)
       };
       updateConnectionIndicators();
       refreshAllViews();
@@ -824,7 +954,8 @@ window.IPASSyncBridge = {
         connected: false,
         reason: e.name === "AbortError" ? "連線超時 (8秒)" : (e.message || "連線失敗"),
         count: 0,
-        lastSync: ""
+        lastSync: "",
+        alignmentWarning: ""
       };
       updateConnectionIndicators();
       refreshAllViews();
@@ -1131,6 +1262,7 @@ function renderCurrentQuestion() {
   const isWrongAfterSubmit = session.submitted && picked !== ans;
 
   document.getElementById("exam-q-body").innerHTML = `
+    ${gasState.alignmentWarning ? `<div class="warn-box" style="margin-bottom:14px;"><strong>⚠️ 15 欄欄位對位告警：</strong>${escHtml(gasState.alignmentWarning)}</div>` : ""}
     <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;flex-wrap:wrap;gap:6px;">
       <span>
         第 <strong>${session.idx + 1} / ${session.list.length}</strong> 題 ｜
@@ -1142,14 +1274,14 @@ function renderCurrentQuestion() {
     ${types.length > 0 ? `<div style="margin-bottom:10px;">${types.map(t => `<span class="tag-pill">${escHtml(t)}</span>`).join("")}${q["來源頁碼"] ? `<span class="tag-pill">頁碼：${escHtml(q["來源頁碼"])}</span>` : ""}</div>` : ""}
     <div style="font-size:1.08rem;font-weight:600;line-height:1.65;margin-bottom:16px;">${escHtml(q["題目"])}</div>
     <div>
-      ${["A", "B", "C", "D"].map(opt => {
+      ${OPTION_FIELDS_15.map(({ key: opt, field }) => {
         let cls = "opt-item";
         if (picked === opt) cls += " picked";
         if (session.submitted) {
           if (opt === ans) cls += " correct";
           else if (picked === opt) cls += " wrong";
         }
-        return `<button class="${cls}" ${session.submitted ? "disabled" : ""} onclick="selectAnswer('${opt}')"><strong>(${opt})</strong><span>${escHtml(q["選項" + opt] || "")}</span></button>`;
+        return `<button class="${cls}" ${session.submitted ? "disabled" : ""} onclick="selectAnswer('${opt}')"><strong>(${opt})</strong><span>${escHtml(q[field] || "")}</span></button>`;
       }).join("")}
     </div>
     ${isWrongAfterSubmit ? `
