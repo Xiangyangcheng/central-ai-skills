@@ -992,6 +992,9 @@ window.IPASSyncBridge = {
       }
       const json = await res.json();
       const isOk = json && (json.ok === true || json.status === "ok");
+      if (json && json.sheetId && json.sheetId !== SYNC_CFG.CANONICAL_SHEET_ID) {
+        throw new Error(`GAS 綁定錯誤試算表（${json.sheetId}），必須為 15NRH 正式庫`);
+      }
       const rawRows = json && (
         Array.isArray(json.data) ? json.data
           : (Array.isArray(json.rows) ? json.rows
@@ -1070,61 +1073,58 @@ window.IPASSyncBridge = {
     if (!url) {
       return { ok: false, error: "尚未設定 15NRH GAS Exec URL" };
     }
+    const expectedWrongs = Array.isArray(payload.wrongs) ? payload.wrongs.length : 0;
     try {
       const json = await this.postGasJson(url, payload);
-      if (json && (json.ok === true || json.status === "synced")) {
+      if (!json || json.ok !== true) {
         return {
-          ok: true,
-          resultsWritten: json.resultsWritten !== undefined ? json.resultsWritten : 1,
-          wrongWritten: json.wrongWritten !== undefined ? json.wrongWritten : (Array.isArray(payload.wrongs) ? payload.wrongs.length : 0),
-          timestamp: json.timestamp || new Date().toLocaleString("zh-TW", { hour12: false })
+          ok: false,
+          error: (json && json.error) || "GAS 回傳寫入失敗（ok 非 true）"
         };
       }
 
-      // 若遠端部署為舊版雙請求端點（不支援 type:"submit"），自動相容分批寫入 result + wrong
-      const errMsg = String((json && json.error) || "");
-      if (payload.type === "submit" && /submit|不支援|type/i.test(errMsg)) {
-        const resPayload = {
-          type: "result",
-          name: payload.name,
-          subject: payload.subject,
-          correct: payload.correct,
-          total: payload.total,
-          score: payload.score,
-          durationSec: payload.durationSec,
-          device: payload.device,
-          source: payload.source
-        };
-        const r1 = await this.postGasJson(url, resPayload);
-        if (!r1 || !(r1.ok === true || r1.status === "synced")) {
-          return { ok: false, error: (r1 && r1.error) || "GAS 寫入 Results 失敗" };
-        }
-        let wrongWritten = 0;
-        if (Array.isArray(payload.wrongs) && payload.wrongs.length > 0) {
-          const wrongPayload = {
-            type: "wrong",
-            name: payload.name,
-            subject: payload.subject,
-            device: payload.device,
-            wrongs: payload.wrongs,
-            wrong: payload.wrongs.map(w => w.id),
-            pick: payload.wrongs.map(w => w.pick).join(",")
-          };
-          const r2 = await this.postGasJson(url, wrongPayload);
-          if (!r2 || !(r2.ok === true || r2.status === "synced")) {
-            return { ok: false, error: (r2 && r2.error) || "GAS 寫入 WrongBook 失敗" };
-          }
-          wrongWritten = r2.wrongWritten !== undefined ? r2.wrongWritten : payload.wrongs.length;
-        }
+      // 嚴格驗證必須為 15NRH 正式庫，且 GAS 實際回傳真實寫入筆數與列號（絕不前端假補 +1）
+      if (json.sheetId !== SYNC_CFG.CANONICAL_SHEET_ID) {
         return {
-          ok: true,
-          resultsWritten: r1.resultsWritten !== undefined ? r1.resultsWritten : 1,
-          wrongWritten: wrongWritten,
-          timestamp: r1.timestamp || new Date().toLocaleString("zh-TW", { hour12: false })
+          ok: false,
+          error: `寫入目標非 15NRH 正式庫（回傳 sheetId=${json.sheetId || "缺漏"}，請確認已重新部署綁定 15NRH 的新版 Code.gs）`
         };
       }
 
-      return { ok: false, error: errMsg || "GAS 回傳寫入失敗" };
+      const realResults = Number(json.resultsWritten);
+      const realWrongs = Number(json.wrongWritten);
+      const resultsRow = Number(json.resultsRow || 0);
+      const wrongRow = Number(json.wrongRow || 0);
+
+      if (json.verified !== true) {
+        return {
+          ok: false,
+          error: "GAS 未回傳落盤驗證旗標（verified!==true），請重新部署最新版 Code.gs"
+        };
+      }
+      if (!Number.isInteger(realResults) || realResults < 1 || resultsRow < 2) {
+        return {
+          ok: false,
+          error: `Results 未真實寫入（resultsWritten=${json.resultsWritten}, resultsRow=${json.resultsRow}）`
+        };
+      }
+      if (!Number.isInteger(realWrongs) || realWrongs < expectedWrongs || (expectedWrongs > 0 && wrongRow < 2)) {
+        return {
+          ok: false,
+          error: `WrongBook 未真實寫入（預期 ${expectedWrongs} 筆，實際 wrongWritten=${json.wrongWritten}, wrongRow=${json.wrongRow}）`
+        };
+      }
+
+      return {
+        ok: true,
+        verified: true,
+        sheetId: json.sheetId,
+        resultsWritten: realResults,
+        wrongWritten: realWrongs,
+        resultsRow: resultsRow,
+        wrongRow: wrongRow,
+        timestamp: json.timestamp || ""
+      };
     } catch (e) {
       return {
         ok: false,
@@ -1554,7 +1554,7 @@ async function finishAndGradeExam() {
           測驗總分：${score} 分 ${passed ? "✅ 合格" : "❌ 未合格"}（答對 ${right} / ${total} 題，合格線 ${PASS_SCORE} 分）
         </div>
         <div id="gas-write-status" style="font-size:0.86rem;color:#1e40af;margin-top:6px;font-weight:700;">
-          ⏳ 正在發送 doPost 寫回 GAS（Results / WrongBook）...
+          ⏳ 等待 GAS 寫入 15NRH 正式庫並回讀驗證實際筆數（尚未確認入庫）...
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1586,10 +1586,11 @@ async function finishAndGradeExam() {
 
   const res = await window.IPASSyncBridge.submitExamToGas(payload);
   const statusEl = document.getElementById("gas-write-status");
-  if (res.ok) {
+  if (res.ok && res.verified) {
     if (statusEl) {
       statusEl.style.color = "#065f46";
-      statusEl.textContent = `✅ 已實際寫回 GAS：Results (+${res.resultsWritten} 筆)、WrongBook (+${res.wrongWritten} 筆)｜${res.timestamp}`;
+      const wrongPos = res.wrongWritten > 0 && res.wrongRow >= 2 ? `，第 ${res.wrongRow} 列` : "";
+      statusEl.textContent = `✅ 已驗證寫入 15NRH 正式庫：Results (+${res.resultsWritten} 筆，第 ${res.resultsRow} 列)、WrongBook (+${res.wrongWritten} 筆${wrongPos})｜${res.timestamp}`;
     }
   } else {
     const q = getQueue();
@@ -1597,7 +1598,7 @@ async function finishAndGradeExam() {
     saveQueue(q);
     if (statusEl) {
       statusEl.style.color = "#991b1b";
-      statusEl.innerHTML = `❌ GAS 寫回失敗：${escHtml(res.error)}（已加入待補傳佇列） <button class="btn btn-white" style="padding:3px 10px;font-size:0.78rem;margin-left:6px;" onclick="window.IPASSyncBridge.flushQueue(true)">立即重試寫回</button>`;
+      statusEl.innerHTML = `❌ 15NRH 正式庫寫回未確認：${escHtml(res.error)}（已加入待補傳佇列） <button class="btn btn-white" style="padding:3px 10px;font-size:0.78rem;margin-left:6px;" onclick="window.IPASSyncBridge.flushQueue(true)">立即重試寫回</button>`;
     }
   }
 }

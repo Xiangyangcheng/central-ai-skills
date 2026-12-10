@@ -80,10 +80,14 @@ const WRONGBOOK_HEADERS = [
 const IMPORT_STAGING_HEADERS = HEADERS_15.concat(['匯入時間', '狀態']);
 
 /**
- * 取得正式試算表物件（固定綁定 15NRH...）
+ * 取得正式試算表物件（嚴格固定綁定 15NRH...，嚴禁寫入備份表 1Oii...）
  */
 function getSpreadsheet_() {
-  return SpreadsheetApp.openById(CANONICAL_SHEET_ID);
+  var ss = SpreadsheetApp.openById(CANONICAL_SHEET_ID);
+  if (!ss || ss.getId() !== CANONICAL_SHEET_ID || ss.getId() === BACKUP_SHEET_ID) {
+    throw new Error('試算表綁定異常：必須為正式庫 ' + CANONICAL_SHEET_ID);
+  }
+  return ss;
 }
 
 /**
@@ -492,11 +496,22 @@ function doPost(e) {
   try {
     lock.waitLock(10000);
     if (!e || !e.postData || !e.postData.contents) {
-      return jsonResponse_({ ok: false, status: 'error', error: '缺少 POST body' });
+      return jsonResponse_({ ok: false, status: 'error', verified: false, error: '缺少 POST body' });
     }
 
     var payload = JSON.parse(e.postData.contents);
     var ss = getSpreadsheet_();
+    var actualSheetId = ss.getId();
+    if (actualSheetId !== CANONICAL_SHEET_ID) {
+      return jsonResponse_({
+        ok: false,
+        status: 'error',
+        verified: false,
+        sheetId: actualSheetId,
+        error: '拒絕寫入非正式庫：' + actualSheetId
+      });
+    }
+
     var resSheet = ss.getSheetByName(SHEET_NAMES.RESULTS);
     var wrongSheet = ss.getSheetByName(SHEET_NAMES.WRONGBOOK);
     if (!resSheet || !wrongSheet) {
@@ -505,12 +520,38 @@ function doPost(e) {
       wrongSheet = ss.getSheetByName(SHEET_NAMES.WRONGBOOK);
     }
 
+    // 確保第 1 列標題完整，避免資料寫入第 1 列
+    if (resSheet.getLastRow() === 0) {
+      resSheet.getRange(1, 1, 1, RESULTS_HEADERS.length).setValues([RESULTS_HEADERS]);
+      resSheet.setFrozenRows(1);
+    }
+    if (wrongSheet.getLastRow() === 0) {
+      wrongSheet.getRange(1, 1, 1, WRONGBOOK_HEADERS.length).setValues([WRONGBOOK_HEADERS]);
+      wrongSheet.setFrozenRows(1);
+    }
+
     var ts = nowTaipei_();
     var type = String(payload.type || 'submit').trim().toLowerCase();
-    var resultsWritten = 0;
-    var wrongWritten = 0;
+    var expectResults = (type === 'submit' || type === 'result');
+    var expectWrongs = 0;
 
-    if (type === 'submit' || type === 'result') {
+    if (type !== 'submit' && type !== 'result' && type !== 'wrong') {
+      return jsonResponse_({
+        ok: false,
+        status: 'error',
+        verified: false,
+        sheetId: actualSheetId,
+        error: '不支援的 POST type：' + type
+      });
+    }
+
+    var resBefore = resSheet.getLastRow();
+    var wrongBefore = wrongSheet.getLastRow();
+    var targetResRow = 0;
+    var targetWrongRow = 0;
+    var wrongRows = [];
+
+    if (expectResults) {
       var total = Number(payload.total) || 0;
       var correct = Number(payload.correct) || 0;
       var score = (payload.score !== undefined && payload.score !== null)
@@ -518,7 +559,7 @@ function doPost(e) {
         : (total > 0 ? Math.round((correct / total) * 100) : 0);
       var passed = score >= PASS_SCORE ? '合格' : '未合格';
 
-      resSheet.appendRow([
+      var resRow = [
         ts,
         String(payload.name || '未署名').trim(),
         String(payload.subject || '全部考科').trim(),
@@ -529,41 +570,75 @@ function doPost(e) {
         Number(payload.durationSec) || 0,
         String(payload.device || 'web').trim(),
         String(payload.source || ('hub_' + APP_VERSION)).trim()
-      ]);
-      resultsWritten = 1;
+      ];
+      targetResRow = Math.max(2, resBefore + 1);
+      resSheet.getRange(targetResRow, 1, 1, RESULTS_HEADERS.length).setValues([resRow]);
     }
 
     if (type === 'submit' || type === 'wrong') {
-      var wrongRows = buildWrongRows_(ts, payload);
-      if (wrongRows.length > 0) {
+      wrongRows = buildWrongRows_(ts, payload);
+      expectWrongs = wrongRows.length;
+      if (expectWrongs > 0) {
+        targetWrongRow = Math.max(2, wrongBefore + 1);
         wrongSheet
-          .getRange(wrongSheet.getLastRow() + 1, 1, wrongRows.length, WRONGBOOK_HEADERS.length)
+          .getRange(targetWrongRow, 1, expectWrongs, WRONGBOOK_HEADERS.length)
           .setValues(wrongRows);
-        wrongWritten = wrongRows.length;
       }
     }
 
-    if (resultsWritten === 0 && wrongWritten === 0 && type !== 'submit' && type !== 'wrong') {
+    // 強制落盤並立即回讀 15NRH 正式表驗證真實寫入筆數，絕不假回報
+    SpreadsheetApp.flush();
+
+    var resAfter = resSheet.getLastRow();
+    var wrongAfter = wrongSheet.getLastRow();
+    var resCellCheck = targetResRow >= 2
+      ? String(resSheet.getRange(targetResRow, 1).getDisplayValue() || '').trim()
+      : '';
+    var wrongCellCheck = targetWrongRow >= 2
+      ? String(wrongSheet.getRange(targetWrongRow, 1).getDisplayValue() || '').trim()
+      : '';
+
+    var resultsWritten = (expectResults && targetResRow >= 2 && resAfter >= targetResRow && resCellCheck !== '') ? 1 : 0;
+    var wrongWritten = (expectWrongs > 0 && targetWrongRow >= 2 && wrongAfter >= (targetWrongRow + expectWrongs - 1) && wrongCellCheck !== '')
+      ? expectWrongs
+      : 0;
+
+    if ((expectResults && resultsWritten < 1) || (expectWrongs > 0 && wrongWritten < expectWrongs)) {
       return jsonResponse_({
         ok: false,
         status: 'error',
-        error: '不支援的 POST type：' + type
+        verified: false,
+        version: APP_VERSION,
+        sheetId: actualSheetId,
+        resultsWritten: resultsWritten,
+        wrongWritten: wrongWritten,
+        resultsRow: targetResRow,
+        wrongRow: targetWrongRow,
+        resultsLastRow: resAfter,
+        wrongLastRow: wrongAfter,
+        error: '15NRH 試算表回讀驗證失敗：寫入列未落盤'
       });
     }
 
     return jsonResponse_({
       ok: true,
       status: 'synced',
+      verified: true,
       version: APP_VERSION,
-      sheetId: CANONICAL_SHEET_ID,
+      sheetId: actualSheetId,
       resultsWritten: resultsWritten,
       wrongWritten: wrongWritten,
+      resultsRow: targetResRow,
+      wrongRow: targetWrongRow,
+      resultsLastRow: resAfter,
+      wrongLastRow: wrongAfter,
       timestamp: ts
     });
   } catch (err) {
     return jsonResponse_({
       ok: false,
       status: 'error',
+      verified: false,
       error: String(err && err.message ? err.message : err)
     });
   } finally {
