@@ -116,37 +116,115 @@ function headersMatch_(actual, expected) {
   return true;
 }
 
+const SHEET_ERROR_RE = /^#(NUM!|N\/A|REF!|VALUE!|NAME\?|DIV\/0!|NULL!|ERROR!)$/i;
+
+/**
+ * 清理試算表公式錯誤值（含 #NUM!）與前後空白
+ */
+function cleanCell_(val) {
+  if (val === undefined || val === null) return '';
+  var s = String(val).trim();
+  if (!s || SHEET_ERROR_RE.test(s)) return '';
+  if (s.indexOf('#NUM!') !== -1) {
+    s = s.replace(/#NUM!/gi, '').trim();
+  }
+  return s;
+}
+
+/**
+ * 統一考科寫法：將考科一／二各式寫法（考科1、科目一、L21、考科一：... 等）統一為「考科一」或「考科二」
+ * 同時保留 IPMVP 等非 iPAS 考科原值，不誤改
+ */
+function normalizeSubject_(rawSubject, sourceHint) {
+  var s = cleanCell_(rawSubject);
+  if (!s) {
+    return sourceHint === 'IPMVP' ? 'IPMVP' : '';
+  }
+  if (/^(?:舊版[·・\-\s]*)?(?:考科|科目)\s*[1一](?:\b|[：:\-·・（(]|$)|^L21\b|考科一|考科1|科目一|科目1/i.test(s)) {
+    return '考科一';
+  }
+  if (/^(?:舊版[·・\-\s]*)?(?:考科|科目)\s*[2二](?:\b|[：:\-·・（(]|$)|^L22\b|考科二|考科2|科目二|科目2/i.test(s)) {
+    return '考科二';
+  }
+  if (/^1$/.test(s) && sourceHint === 'IPAS中級') return '考科一';
+  if (/^2$/.test(s) && sourceHint === 'IPAS中級') return '考科二';
+  return s;
+}
+
+/**
+ * 若原始考科欄含章節副標（如「考科一：節能減碳技術實務」），擷取副標補入章節欄避免資訊遺失
+ */
+function extractChapterFromSubject_(rawSubject) {
+  var s = cleanCell_(rawSubject);
+  var m = s.match(/^(?:舊版[·・\-\s]*)?(?:考科|科目)\s*[12一二]\s*[：:\-·・]\s*(.+)$/);
+  return m ? String(m[1] || '').trim() : '';
+}
+
 /**
  * 將舊欄位名稱（18 欄 / 20 欄 / 21 欄）對應轉成標準 15 欄陣列
+ * M2 修正：
+ * 1. 絕不把「難度」塞進「題型2」（題型2 僅取自 題型2 欄位）
+ * 2. 處理重複「題型」欄：取第一個有效非錯誤值放進 題型1，不讓空值或 #NUM! 覆蓋有效值
+ * 3. 自動清除 #NUM! 等試算表錯誤值，並統一考科為 考科一 / 考科二
  */
-function mapRowTo15_(headerRow, dataRow) {
+function mapRowTo15_(headerRow, dataRow, options) {
+  var opts = options || {};
+  var sourceHint = String(opts.sourceHint || '').trim();
   var obj = {};
+  var typeCols = [];
+
   for (var i = 0; i < headerRow.length; i++) {
     var key = String(headerRow[i] || '').trim();
-    if (key) obj[key] = dataRow[i];
+    if (!key) continue;
+    var val = cleanCell_(dataRow[i]);
+    if (key === '題型') {
+      if (val && typeCols.indexOf(val) === -1) {
+        typeCols.push(val);
+      }
+      if (!obj[key] && val) {
+        obj[key] = val;
+      }
+      continue;
+    }
+    if (obj[key] === undefined || obj[key] === '') {
+      obj[key] = val;
+    }
   }
 
-  var optA = obj['選項A'] !== undefined ? obj['選項A'] : (obj['選項 A'] || '');
-  var optB = obj['選項B'] !== undefined ? obj['選項B'] : (obj['選項 B'] || '');
-  var optC = obj['選項C'] !== undefined ? obj['選項C'] : (obj['選項 C'] || '');
-  var optD = obj['選項D'] !== undefined ? obj['選項D'] : (obj['選項 D'] || '');
+  var optA = obj['選項A'] || obj['選項 A'] || '';
+  var optB = obj['選項B'] || obj['選項 B'] || '';
+  var optC = obj['選項C'] || obj['選項 C'] || '';
+  var optD = obj['選項D'] || obj['選項 D'] || '';
+
+  var rawSubject = obj['考科'] || (sourceHint === 'IPMVP' ? '' : (obj['單元'] || ''));
+  var subject = normalizeSubject_(rawSubject, sourceHint);
+  var chapterFromSubject = extractChapterFromSubject_(rawSubject);
+  var unitVal = obj['單元'] || '';
+  var chapter = obj['章節'] || obj['核心考點標籤'] || chapterFromSubject || (unitVal && unitVal !== subject ? unitVal : '');
+
+  var type1 = obj['題型1'] || (typeCols.length > 0 ? typeCols[0] : '') || '';
+  var type2 = obj['題型2'] || '';
+  var type3 = obj['題型3'] || '';
+
+  var rawAnswer = (obj['正確答案'] || obj['正解'] || '').toUpperCase().replace(/[\s()（）.\[\],，、;；]+/g, '');
+  var sourcePage = obj['來源頁碼'] || obj['來源段落ID'] || obj['出處依據'] || obj['法規與標準依據'] || obj['法規依據'] || '';
 
   return [
-    String(obj['ID'] || '').trim(),
-    String(obj['考科'] || obj['單元'] || '').trim(),
-    String(obj['章節'] || obj['核心考點標籤'] || '').trim(),
-    String(obj['題型1'] || obj['題型'] || '').trim(),
-    String(obj['題型2'] || obj['難度'] || '').trim(),
-    String(obj['題型3'] || '').trim(),
-    String(obj['題目'] || '').trim(),
-    String(optA).trim(),
-    String(optB).trim(),
-    String(optC).trim(),
-    String(optD).trim(),
-    String(obj['正確答案'] || '').trim().toUpperCase(),
-    String(obj['解析'] || '').trim(),
-    String(obj['計算式'] || '').trim(),
-    String(obj['來源頁碼'] || obj['來源段落ID'] || obj['法規與標準依據'] || obj['法規依據'] || '').trim()
+    obj['ID'] || obj['題號'] || obj['題目ID'] || '',
+    subject,
+    chapter,
+    type1,
+    type2,
+    type3,
+    obj['題目'] || obj['題幹'] || '',
+    optA,
+    optB,
+    optC,
+    optD,
+    rawAnswer,
+    obj['解析'] || '',
+    obj['計算式'] || '',
+    sourcePage
   ];
 }
 
@@ -745,4 +823,545 @@ function buildWrongRows_(ts, payload, sheetHeaders) {
     }
   }
   return rows;
+}
+
+// ============================================================================
+// M2 題庫清理與分批匯入（只動 M2 題庫，不動 M1 / M3 / M4 / M5 / M6）
+// 執行順序（逐條執行，嚴禁一次連跑）：
+//   1. m2Step1_CleanSourceSheets()   -> 清欄位，先不匯入 Questions
+//   2. m2Step2a_ImportIPMVP()        -> 第一批：匯入 IPMVP (293 題) 至 15 欄 Questions
+//   3. m2Step2b_ImportIPAS()         -> 第二批：匯入 IPAS中級 (542 題) 至 15 欄 Questions
+//   4. m2CheckStatus()               -> 稽核目前 Questions 筆數、欄數與各考科統計
+// ============================================================================
+
+const M2_SOURCE_CANDIDATES = {
+  IPMVP: ['IPMVP', 'IPMVP題庫', 'IPMVP 題庫'],
+  IPAS: ['IPAS中級', 'iPAS中級', 'IPAS 中級', 'iPAS 中級', 'IPAS中級題庫']
+};
+
+/**
+ * 尋找 M2 來源工作表（依序檢查顯式 ID -> Script Property M2_SOURCE_SHEET_ID -> 15NRH... -> 1Oii...）
+ */
+function findM2SourceSheet_(batchKey, explicitSheetId) {
+  var candidates = M2_SOURCE_CANDIDATES[batchKey] || [batchKey];
+  var normCandidates = candidates.map(function (c) {
+    return String(c).replace(/\s+/g, '').toLowerCase();
+  });
+
+  var propSourceId = '';
+  try {
+    propSourceId = String(PropertiesService.getScriptProperties().getProperty('M2_SOURCE_SHEET_ID') || '').trim();
+  } catch (ignore) {}
+
+  var ssIds = [];
+  if (explicitSheetId) ssIds.push(String(explicitSheetId).trim());
+  if (propSourceId && ssIds.indexOf(propSourceId) === -1) ssIds.push(propSourceId);
+  if (ssIds.indexOf(CANONICAL_SHEET_ID) === -1) ssIds.push(CANONICAL_SHEET_ID);
+  if (ssIds.indexOf(BACKUP_SHEET_ID) === -1) ssIds.push(BACKUP_SHEET_ID);
+
+  for (var s = 0; s < ssIds.length; s++) {
+    var ssId = ssIds[s];
+    if (!ssId) continue;
+    var ss = null;
+    try {
+      ss = SpreadsheetApp.openById(ssId);
+    } catch (e) {
+      continue;
+    }
+    var sheets = ss.getSheets();
+    // 優先精準同名
+    for (var i = 0; i < sheets.length; i++) {
+      var name = sheets[i].getName();
+      if (/_backup_/i.test(name)) continue;
+      if (candidates.indexOf(name) !== -1) {
+        return { ss: ss, ssId: ssId, sheet: sheets[i], sheetName: name };
+      }
+    }
+    // 次之忽略大小寫與空白
+    for (var j = 0; j < sheets.length; j++) {
+      var name2 = sheets[j].getName();
+      if (/_backup_/i.test(name2)) continue;
+      var normName = String(name2).replace(/\s+/g, '').toLowerCase();
+      if (normCandidates.indexOf(normName) !== -1) {
+        return { ss: ss, ssId: ssId, sheet: sheets[j], sheetName: name2 };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * 清理單一 M2 來源工作表（不匯入 Questions）：
+ * - 先建立時間戳備份分頁
+ * - 題型欄重複兩次時合併有效值並刪除多餘欄，只留一個「題型」
+ * - 清掉 Q-22（出處依據 / 題型 / 備註）與全表所有 #NUM! 等錯誤值
+ * - IPAS中級 Q-357–Q-360 去重，只留一筆
+ * - 統一考科寫法為「考科一」/「考科二」
+ */
+function cleanSingleM2SourceSheet_(found, batchKey) {
+  var sheet = found.sheet;
+  var ss = found.ss;
+  var stamp = Utilities.formatDate(new Date(), TIMEZONE, 'yyyyMMdd_HHmmss');
+  var backupName = found.sheetName + '_backup_' + stamp;
+  var backupSheet = sheet.copyTo(ss);
+  backupSheet.setName(backupName);
+
+  var report = {
+    batch: batchKey,
+    spreadsheetId: found.ssId,
+    sheetName: found.sheetName,
+    backupSheetName: backupName,
+    rowsBefore: Math.max(0, sheet.getLastRow() - 1),
+    colsBefore: sheet.getLastColumn(),
+    duplicateTypeColsRemoved: [],
+    numErrorsCleared: [],
+    q357To360Dedup: null,
+    subjectNormalized: {},
+    rowsAfter: 0,
+    colsAfter: 0
+  };
+
+  if (sheet.getLastRow() < 2 || sheet.getLastColumn() < 1) {
+    report.rowsAfter = Math.max(0, sheet.getLastRow() - 1);
+    report.colsAfter = sheet.getLastColumn();
+    return report;
+  }
+
+  // 1) 檢查並清掉重複「題型」欄（只留一個）
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  var displayAll = sheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  var header = displayAll[0].map(function (h) { return String(h || '').trim(); });
+
+  var typeColIndices = [];
+  for (var c = 0; c < header.length; c++) {
+    if (header[c] === '題型') {
+      typeColIndices.push(c);
+    }
+  }
+  if (typeColIndices.length > 1) {
+    var keepTypeIdx = typeColIndices[0];
+    var mergedColValues = [];
+    for (var r = 1; r < displayAll.length; r++) {
+      var val = cleanCell_(displayAll[r][keepTypeIdx]);
+      if (!val) {
+        for (var t = 1; t < typeColIndices.length; t++) {
+          var cand = cleanCell_(displayAll[r][typeColIndices[t]]);
+          if (cand) {
+            val = cand;
+            break;
+          }
+        }
+      }
+      mergedColValues.push([val]);
+    }
+    sheet.getRange(2, keepTypeIdx + 1, mergedColValues.length, 1).setValues(mergedColValues);
+    // 由右往左刪除重複「題型」欄，避免欄號偏移
+    for (var d = typeColIndices.length - 1; d >= 1; d--) {
+      var delIdx = typeColIndices[d];
+      sheet.deleteColumn(delIdx + 1);
+      report.duplicateTypeColsRemoved.push(delIdx + 1);
+    }
+    SpreadsheetApp.flush();
+  }
+
+  // 重新讀取刪欄後的資料
+  lastRow = sheet.getLastRow();
+  lastCol = sheet.getLastColumn();
+  displayAll = sheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  header = displayAll[0].map(function (h) { return String(h || '').trim(); });
+
+  var idColIdx = -1;
+  var subjectColIdx = -1;
+  var chapterColIdx = -1;
+  for (var hIdx = 0; hIdx < header.length; hIdx++) {
+    if (idColIdx === -1 && (header[hIdx] === 'ID' || header[hIdx] === '題號' || header[hIdx] === '題目ID')) {
+      idColIdx = hIdx;
+    }
+    if (subjectColIdx === -1 && header[hIdx] === '考科') {
+      subjectColIdx = hIdx;
+    }
+    if (chapterColIdx === -1 && header[hIdx] === '章節') {
+      chapterColIdx = hIdx;
+    }
+  }
+  if (subjectColIdx === -1 && batchKey === 'IPAS') {
+    subjectColIdx = header.indexOf('單元');
+  }
+  if (idColIdx === -1) idColIdx = 0;
+
+  // 2) 清掉 Q-22（出處依據 / 題型 / 備註）與全表所有 #NUM! 等公式錯誤值
+  for (var rowIdx = 1; rowIdx < displayAll.length; rowIdx++) {
+    var rowId = String(displayAll[rowIdx][idColIdx] || '').trim();
+    for (var colIdx = 0; colIdx < lastCol; colIdx++) {
+      var cellText = String(displayAll[rowIdx][colIdx] || '').trim();
+      if (SHEET_ERROR_RE.test(cellText) || cellText.indexOf('#NUM!') !== -1) {
+        sheet.getRange(rowIdx + 1, colIdx + 1).setValue('');
+        displayAll[rowIdx][colIdx] = '';
+        report.numErrorsCleared.push({
+          id: rowId,
+          row: rowIdx + 1,
+          col: colIdx + 1,
+          header: header[colIdx] || ('Col' + (colIdx + 1)),
+          oldValue: cellText
+        });
+      }
+    }
+  }
+
+  // 3) 統一考科寫法成「考科一」/「考科二」（僅統一 iPAS 寫法變體，不誤改 IPMVP，整欄一次寫回避免逾時）
+  if (subjectColIdx !== -1) {
+    var sourceHint = batchKey === 'IPAS' ? 'IPAS中級' : 'IPMVP';
+    var subjectColOut = [];
+    var chapterColOut = [];
+    var subjectChangedAny = false;
+    var chapterChangedAny = false;
+    for (var sRow = 1; sRow < displayAll.length; sRow++) {
+      var origSubj = String(displayAll[sRow][subjectColIdx] || '').trim();
+      var nextSubj = origSubj;
+      var origChap = chapterColIdx !== -1 ? String(displayAll[sRow][chapterColIdx] || '').trim() : '';
+      var nextChap = origChap;
+
+      if (origSubj) {
+        var normSubj = normalizeSubject_(origSubj, sourceHint);
+        if ((normSubj === '考科一' || normSubj === '考科二') && normSubj !== origSubj) {
+          if (chapterColIdx !== -1 && !cleanCell_(origChap)) {
+            var extractedChap = extractChapterFromSubject_(origSubj);
+            if (extractedChap) {
+              nextChap = extractedChap;
+              displayAll[sRow][chapterColIdx] = extractedChap;
+              chapterChangedAny = true;
+            }
+          }
+          nextSubj = normSubj;
+          displayAll[sRow][subjectColIdx] = normSubj;
+          subjectChangedAny = true;
+          var changeKey = origSubj + ' -> ' + normSubj;
+          report.subjectNormalized[changeKey] = (report.subjectNormalized[changeKey] || 0) + 1;
+        }
+      }
+      subjectColOut.push([nextSubj]);
+      if (chapterColIdx !== -1) chapterColOut.push([nextChap]);
+    }
+    if (subjectChangedAny) {
+      sheet.getRange(2, subjectColIdx + 1, subjectColOut.length, 1).setValues(subjectColOut);
+    }
+    if (chapterColIdx !== -1 && chapterChangedAny) {
+      sheet.getRange(2, chapterColIdx + 1, chapterColOut.length, 1).setValues(chapterColOut);
+    }
+  }
+
+  // 4) IPAS中級 Q-357–Q-360 去重，只留一筆
+  if (batchKey === 'IPAS') {
+    var targetRangeIds = {
+      'Q-357': true, 'Q357': true,
+      'Q-358': true, 'Q358': true,
+      'Q-359': true, 'Q359': true,
+      'Q-360': true, 'Q360': true
+    };
+    var matchedRows = [];
+    for (var qRow = 1; qRow < displayAll.length; qRow++) {
+      var rawId = String(displayAll[qRow][idColIdx] || '').trim();
+      var normId = rawId.toUpperCase().replace(/\s+/g, '');
+      if (targetRangeIds[normId]) {
+        matchedRows.push({
+          rowNumber: qRow + 1,
+          id: rawId
+        });
+      }
+    }
+    var kept = matchedRows.length > 0 ? matchedRows[0] : null;
+    var toDelete = matchedRows.length > 1 ? matchedRows.slice(1) : [];
+    // 由下往上刪除，保留第一筆
+    for (var del = toDelete.length - 1; del >= 0; del--) {
+      sheet.deleteRow(toDelete[del].rowNumber);
+    }
+    report.q357To360Dedup = {
+      matchedCount: matchedRows.length,
+      kept: kept,
+      removed: toDelete
+    };
+  }
+
+  SpreadsheetApp.flush();
+  report.rowsAfter = Math.max(0, sheet.getLastRow() - 1);
+  report.colsAfter = sheet.getLastColumn();
+  return report;
+}
+
+/**
+ * M2 Step 1：清欄位，先不匯入 Questions
+ * 可選傳入 { sourceSheetId: '...' } 指定來源試算表 ID；不傳則自動搜尋 15NRH... 與 1Oii...
+ */
+function m2Step1_CleanSourceSheets(options) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+    var opts = options || {};
+    var explicitId = opts.sourceSheetId || '';
+    var results = [];
+    var missing = [];
+
+    var ipasFound = findM2SourceSheet_('IPAS', explicitId);
+    if (ipasFound) {
+      results.push(cleanSingleM2SourceSheet_(ipasFound, 'IPAS'));
+    } else {
+      missing.push('IPAS中級');
+    }
+
+    var ipmvpFound = findM2SourceSheet_('IPMVP', explicitId);
+    if (ipmvpFound) {
+      results.push(cleanSingleM2SourceSheet_(ipmvpFound, 'IPMVP'));
+    } else {
+      missing.push('IPMVP');
+    }
+
+    var out = {
+      ok: missing.length === 0,
+      step: 'M2-Step1-CleanOnly',
+      importedToQuestions: false,
+      cleaned: results,
+      missingSheets: missing,
+      timestamp: nowTaipei_()
+    };
+    Logger.log(JSON.stringify(out, null, 2));
+    return out;
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+
+/**
+ * 驗證單筆 15 欄題目列是否完整（絕不寫入殘缺或含 #NUM! 之列）
+ */
+function validateRow15_(row15) {
+  var reasons = [];
+  if (!Array.isArray(row15) || row15.length !== HEADERS_15.length) {
+    reasons.push('欄數非 15 欄（實際 ' + (Array.isArray(row15) ? row15.length : 0) + '）');
+    return reasons;
+  }
+  if (!row15[0]) reasons.push('缺少 ID');
+  if (!row15[6]) reasons.push('缺少題目');
+  if (!row15[7] || !row15[8] || !row15[9] || !row15[10]) reasons.push('選項 A~D 不完整');
+  if (!/^[A-D]+$/.test(String(row15[11] || '').trim())) {
+    reasons.push('正確答案格式異常(' + row15[11] + ')');
+  }
+  for (var i = 0; i < row15.length; i++) {
+    if (SHEET_ERROR_RE.test(String(row15[i] || '').trim())) {
+      reasons.push('含公式錯誤(' + HEADERS_15[i] + '=' + row15[i] + ')');
+    }
+  }
+  return reasons;
+}
+
+/**
+ * M2 Step 2 共用分批匯入引擎：嚴格寫入 15NRH... Questions 15 欄格式（絕不寫 18 欄或 21 欄）
+ */
+function m2ImportBatch_(batchKey, sourceHint, options) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(30000);
+    var opts = options || {};
+    var ss = getSpreadsheet_();
+    var qSheet = ss.getSheetByName(SHEET_NAMES.QUESTIONS);
+    if (!qSheet || qSheet.getLastRow() === 0 || qSheet.getLastColumn() !== HEADERS_15.length) {
+      ensureSheets();
+      qSheet = ss.getSheetByName(SHEET_NAMES.QUESTIONS);
+    }
+
+    var actualColCount = qSheet.getLastColumn();
+    var actualHeader = qSheet.getRange(1, 1, 1, Math.max(actualColCount, HEADERS_15.length)).getDisplayValues()[0];
+    if (actualColCount !== HEADERS_15.length || !headersMatch_(actualHeader, HEADERS_15)) {
+      var colErr = {
+        ok: false,
+        verified: false,
+        batch: sourceHint,
+        error: '拒絕匯入：Questions 目標分頁非標準 15 欄（目前 ' + actualColCount + ' 欄）'
+      };
+      Logger.log(JSON.stringify(colErr, null, 2));
+      return colErr;
+    }
+
+    var found = findM2SourceSheet_(batchKey, opts.sourceSheetId || '');
+    if (!found) {
+      var missErr = {
+        ok: false,
+        verified: false,
+        batch: sourceHint,
+        error: '找不到來源分頁：' + sourceHint + '（已檢查 15NRH... 與 1Oii...，若在其他試算表請傳入 { sourceSheetId } 或設定 Script Property M2_SOURCE_SHEET_ID）'
+      };
+      Logger.log(JSON.stringify(missErr, null, 2));
+      return missErr;
+    }
+
+    var srcSheet = found.sheet;
+    var srcLastRow = srcSheet.getLastRow();
+    var srcLastCol = srcSheet.getLastColumn();
+    if (srcLastRow < 2 || srcLastCol < 1) {
+      return {
+        ok: false,
+        verified: false,
+        batch: sourceHint,
+        sourceSheetId: found.ssId,
+        sourceTab: found.sheetName,
+        error: '來源分頁無可匯入資料列'
+      };
+    }
+
+    // 建立既有 Questions 的 ID 與 題目+正解 去重索引
+    var existingIds = {};
+    var existingKeys = {};
+    var questionsBefore = Math.max(0, qSheet.getLastRow() - 1);
+    if (qSheet.getLastRow() >= 2) {
+      var existingRows = qSheet.getRange(2, 1, qSheet.getLastRow() - 1, HEADERS_15.length).getDisplayValues();
+      for (var e = 0; e < existingRows.length; e++) {
+        var exId = String(existingRows[e][0] || '').trim().toUpperCase();
+        if (exId) existingIds[exId] = true;
+        var exKey = dedupeKey_(existingRows[e][6], existingRows[e][11]);
+        if (exKey) existingKeys[exKey] = true;
+      }
+    }
+
+    var srcValues = srcSheet.getRange(1, 1, srcLastRow, srcLastCol).getDisplayValues();
+    var srcHeader = srcValues[0].map(function (h) { return String(h || '').trim(); });
+
+    var toAppend = [];
+    var failedIds = [];
+    var failedDetails = [];
+    var skippedDuplicateIds = [];
+    var scannedRows = 0;
+
+    for (var r = 1; r < srcValues.length; r++) {
+      var rawRow = srcValues[r];
+      var isAllBlank = rawRow.every(function (cell) { return String(cell || '').trim() === ''; });
+      if (isAllBlank) continue;
+      scannedRows++;
+
+      var row15 = mapRowTo15_(srcHeader, rawRow, { sourceHint: sourceHint });
+      var idLabel = row15[0] || ('Row-' + (r + 1));
+      var reasons = validateRow15_(row15);
+      if (reasons.length > 0) {
+        failedIds.push(idLabel);
+        failedDetails.push({ row: r + 1, id: idLabel, reasons: reasons });
+        continue;
+      }
+
+      var normId = row15[0].toUpperCase();
+      var dKey = dedupeKey_(row15[6], row15[11]);
+      if (existingIds[normId] || (dKey && existingKeys[dKey])) {
+        skippedDuplicateIds.push({
+          row: r + 1,
+          id: row15[0],
+          reason: existingIds[normId] ? 'ID 已存在' : '題目+正解重複'
+        });
+        continue;
+      }
+
+      existingIds[normId] = true;
+      if (dKey) existingKeys[dKey] = true;
+      toAppend.push(row15);
+    }
+
+    var startRow = Math.max(2, qSheet.getLastRow() + 1);
+    if (toAppend.length > 0) {
+      qSheet.getRange(startRow, 1, toAppend.length, HEADERS_15.length).setValues(toAppend);
+      SpreadsheetApp.flush();
+    }
+
+    var questionsAfter = Math.max(0, qSheet.getLastRow() - 1);
+    var finalCols = qSheet.getLastColumn();
+    var firstWrittenId = '';
+    var lastWrittenId = '';
+    if (toAppend.length > 0) {
+      firstWrittenId = String(qSheet.getRange(startRow, 1).getDisplayValue() || '').trim();
+      lastWrittenId = String(qSheet.getRange(startRow + toAppend.length - 1, 1).getDisplayValue() || '').trim();
+    }
+
+    var verified = (
+      finalCols === HEADERS_15.length &&
+      questionsAfter === questionsBefore + toAppend.length &&
+      (toAppend.length === 0 || (firstWrittenId === toAppend[0][0] && lastWrittenId === toAppend[toAppend.length - 1][0]))
+    );
+
+    var report = {
+      ok: verified,
+      verified: verified,
+      batch: sourceHint,
+      targetSheetId: CANONICAL_SHEET_ID,
+      targetColumns: finalCols,
+      sourceSheetId: found.ssId,
+      sourceTab: found.sheetName,
+      sourceRows: scannedRows,
+      successCount: toAppend.length,
+      failCount: failedIds.length,
+      failedIds: failedIds,
+      failedDetails: failedDetails,
+      skippedDuplicateCount: skippedDuplicateIds.length,
+      skippedDuplicateIds: skippedDuplicateIds,
+      questionsBefore: questionsBefore,
+      questionsAfter: questionsAfter,
+      writtenStartRow: toAppend.length > 0 ? startRow : 0,
+      firstWrittenId: firstWrittenId,
+      lastWrittenId: lastWrittenId,
+      timestamp: nowTaipei_()
+    };
+    Logger.log(JSON.stringify(report, null, 2));
+    return report;
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+
+/**
+ * M2 Step 2 第一批：匯入 IPMVP（預期 293 題）至 15NRH... Questions（嚴格 15 欄）
+ */
+function m2Step2a_ImportIPMVP(options) {
+  return m2ImportBatch_('IPMVP', 'IPMVP', options);
+}
+
+/**
+ * M2 Step 2 第二批：匯入 IPAS中級（預期 542 題）至 15NRH... Questions（嚴格 15 欄）
+ */
+function m2Step2b_ImportIPAS(options) {
+  return m2ImportBatch_('IPAS', 'IPAS中級', options);
+}
+
+/**
+ * M2 唯讀稽核：檢查目前 Questions 總題數、欄數、考科分布，以及來源分頁定位狀態
+ */
+function m2CheckStatus(options) {
+  var opts = options || {};
+  var ss = getSpreadsheet_();
+  var qSheet = ss.getSheetByName(SHEET_NAMES.QUESTIONS);
+  var qRows = qSheet && qSheet.getLastRow() >= 2 ? qSheet.getLastRow() - 1 : 0;
+  var qCols = qSheet ? qSheet.getLastColumn() : 0;
+  var subjectCounts = {};
+  var type2NonEmpty = 0;
+
+  if (qSheet && qRows > 0 && qCols >= HEADERS_15.length) {
+    var vals = qSheet.getRange(2, 1, qRows, HEADERS_15.length).getDisplayValues();
+    for (var i = 0; i < vals.length; i++) {
+      var subj = String(vals[i][1] || '(空白)').trim() || '(空白)';
+      subjectCounts[subj] = (subjectCounts[subj] || 0) + 1;
+      if (String(vals[i][4] || '').trim()) type2NonEmpty++;
+    }
+  }
+
+  var ipmvpFound = findM2SourceSheet_('IPMVP', opts.sourceSheetId || '');
+  var ipasFound = findM2SourceSheet_('IPAS', opts.sourceSheetId || '');
+
+  var status = {
+    ok: true,
+    targetSheetId: CANONICAL_SHEET_ID,
+    questionsRows: qRows,
+    questionsCols: qCols,
+    isExact15Cols: qCols === HEADERS_15.length,
+    type2NonEmptyCount: type2NonEmpty,
+    subjectCounts: subjectCounts,
+    sourceIPMVP: ipmvpFound ? { ssId: ipmvpFound.ssId, sheetName: ipmvpFound.sheetName, rows: Math.max(0, ipmvpFound.sheet.getLastRow() - 1), cols: ipmvpFound.sheet.getLastColumn() } : null,
+    sourceIPAS: ipasFound ? { ssId: ipasFound.ssId, sheetName: ipasFound.sheetName, rows: Math.max(0, ipasFound.sheet.getLastRow() - 1), cols: ipasFound.sheet.getLastColumn() } : null,
+    timestamp: nowTaipei_()
+  };
+  Logger.log(JSON.stringify(status, null, 2));
+  return status;
 }
