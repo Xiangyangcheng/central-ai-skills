@@ -63,18 +63,10 @@ const RESULTS_HEADERS = [
 ];
 
 const WRONGBOOK_HEADERS = [
-  '時間',
+  '題目ID',
   '答題者',
-  '題號ID',
-  '考科',
-  '章節',
-  '作答選項',
-  '正確答案',
-  '題目',
-  '解析',
-  '計算式',
-  '來源頁碼',
-  '裝置'
+  '你的答案',
+  '時間'
 ];
 
 const IMPORT_STAGING_HEADERS = HEADERS_15.concat(['匯入時間', '狀態']);
@@ -576,12 +568,21 @@ function doPost(e) {
     }
 
     if (type === 'submit' || type === 'wrong') {
-      wrongRows = buildWrongRows_(ts, payload);
+      var wrongLastCol = Math.max(wrongSheet.getLastColumn(), WRONGBOOK_HEADERS.length);
+      var actualWrongHeaders = wrongSheet
+        .getRange(1, 1, 1, wrongLastCol)
+        .getDisplayValues()[0]
+        .map(function (h) { return String(h || '').trim(); });
+      while (actualWrongHeaders.length > WRONGBOOK_HEADERS.length && !actualWrongHeaders[actualWrongHeaders.length - 1]) {
+        actualWrongHeaders.pop();
+      }
+      wrongRows = buildWrongRows_(ts, payload, actualWrongHeaders);
       expectWrongs = wrongRows.length;
       if (expectWrongs > 0) {
+        var wrongColCount = wrongRows[0].length;
         targetWrongRow = Math.max(2, wrongBefore + 1);
         wrongSheet
-          .getRange(targetWrongRow, 1, expectWrongs, WRONGBOOK_HEADERS.length)
+          .getRange(targetWrongRow, 1, expectWrongs, wrongColCount)
           .setValues(wrongRows);
       }
     }
@@ -594,9 +595,10 @@ function doPost(e) {
     var resCellCheck = targetResRow >= 2
       ? String(resSheet.getRange(targetResRow, 1).getDisplayValue() || '').trim()
       : '';
-    var wrongCellCheck = targetWrongRow >= 2
-      ? String(wrongSheet.getRange(targetWrongRow, 1).getDisplayValue() || '').trim()
-      : '';
+    var wrongRowPreview = targetWrongRow >= 2
+      ? wrongSheet.getRange(targetWrongRow, 1, 1, Math.min(4, wrongRows[0].length)).getDisplayValues()[0]
+      : [];
+    var wrongCellCheck = wrongRowPreview.length > 0 ? String(wrongRowPreview[0] || '').trim() : '';
 
     var resultsWritten = (expectResults && targetResRow >= 2 && resAfter >= targetResRow && resCellCheck !== '') ? 1 : 0;
     var wrongWritten = (expectWrongs > 0 && targetWrongRow >= 2 && wrongAfter >= (targetWrongRow + expectWrongs - 1) && wrongCellCheck !== '')
@@ -630,6 +632,8 @@ function doPost(e) {
       wrongWritten: wrongWritten,
       resultsRow: targetResRow,
       wrongRow: targetWrongRow,
+      wrongFirstId: wrongRowPreview[0] || '',
+      wrongFirstPick: wrongRowPreview[2] || '',
       resultsLastRow: resAfter,
       wrongLastRow: wrongAfter,
       timestamp: ts
@@ -647,9 +651,54 @@ function doPost(e) {
 }
 
 /**
- * 將錯題陣列轉為 WrongBook 寫入列
+ * 依 WrongBook 標題列對位組出單筆寫入列
+ * 標準預設順序（A~D）：題目ID / 答題者 / 你的答案 / 時間
  */
-function buildWrongRows_(ts, payload) {
+function mapWrongRecordToRow_(rec, headers) {
+  var cols = (Array.isArray(headers) && headers.length >= 4 && headers.some(Boolean))
+    ? headers
+    : WRONGBOOK_HEADERS;
+
+  var out = [];
+  for (var c = 0; c < cols.length; c++) {
+    var h = String(cols[c] || '').trim();
+    if (h === '題目ID' || h === '題號ID' || h === 'ID' || h === '題號') {
+      out.push(rec.id);
+    } else if (h === '答題者' || h === '姓名' || h === '考生') {
+      out.push(rec.name);
+    } else if (h === '你的答案' || h === '作答選項' || h === '作答' || h === '選答') {
+      out.push(rec.pick);
+    } else if (h === '時間' || h === '作答時間' || h === '建立時間') {
+      out.push(rec.ts);
+    } else if (h === '正確答案' || h === '正解') {
+      out.push(rec.answer);
+    } else if (h === '考科' || h === '單元') {
+      out.push(rec.subject);
+    } else if (h === '章節') {
+      out.push(rec.chapter);
+    } else if (h === '題目') {
+      out.push(rec.question);
+    } else if (h === '解析') {
+      out.push(rec.explanation);
+    } else if (h === '計算式') {
+      out.push(rec.calc);
+    } else if (h === '來源頁碼') {
+      out.push(rec.sourcePage);
+    } else if (h === '裝置') {
+      out.push(rec.device);
+    } else {
+      // 未知或空標題依標準 4 欄位置保底：A=題目ID, B=答題者, C=你的答案, D=時間
+      var fallback = [rec.id, rec.name, rec.pick, rec.ts];
+      out.push(c < fallback.length ? fallback[c] : '');
+    }
+  }
+  return out;
+}
+
+/**
+ * 將錯題陣列轉為 WrongBook 寫入列（A=題目ID、B=答題者、C=你的答案、D=時間）
+ */
+function buildWrongRows_(ts, payload, sheetHeaders) {
   var name = String(payload.name || '未署名').trim();
   var device = String(payload.device || 'web').trim();
   var rows = [];
@@ -657,20 +706,20 @@ function buildWrongRows_(ts, payload) {
   if (Array.isArray(payload.wrongs) && payload.wrongs.length > 0) {
     for (var i = 0; i < payload.wrongs.length; i++) {
       var w = payload.wrongs[i] || {};
-      rows.push([
-        ts,
-        name,
-        String(w.id || w['ID'] || '').trim(),
-        String(w.subject || w['考科'] || '').trim(),
-        String(w.chapter || w['章節'] || '').trim(),
-        String(w.pick || w.userAnswer || '未作答').trim(),
-        String(w.answer || w['正確答案'] || '').trim().toUpperCase(),
-        String(w.question || w['題目'] || '').trim(),
-        String(w.explanation || w['解析'] || '').trim(),
-        String(w.calc || w['計算式'] || '').trim(),
-        String(w.sourcePage || w['來源頁碼'] || '').trim(),
-        device
-      ]);
+      rows.push(mapWrongRecordToRow_({
+        id: String(w.id || w['ID'] || '').trim(),
+        name: name,
+        pick: String(w.pick || w.userAnswer || '未作答').trim(),
+        ts: ts,
+        answer: String(w.answer || w['正確答案'] || '').trim().toUpperCase(),
+        subject: String(w.subject || w['考科'] || payload.subject || '').trim(),
+        chapter: String(w.chapter || w['章節'] || '').trim(),
+        question: String(w.question || w['題目'] || '').trim(),
+        explanation: String(w.explanation || w['解析'] || '').trim(),
+        calc: String(w.calc || w['計算式'] || '').trim(),
+        sourcePage: String(w.sourcePage || w['來源頁碼'] || '').trim(),
+        device: device
+      }, sheetHeaders));
     }
     return rows;
   }
@@ -679,20 +728,20 @@ function buildWrongRows_(ts, payload) {
   if (Array.isArray(payload.wrong) && payload.wrong.length > 0) {
     var picks = String(payload.pick || '').split(',');
     for (var j = 0; j < payload.wrong.length; j++) {
-      rows.push([
-        ts,
-        name,
-        String(payload.wrong[j] || '').trim(),
-        String(payload.subject || '').trim(),
-        '',
-        String(picks[j] || '未作答').trim(),
-        '',
-        '',
-        '',
-        '',
-        '',
-        device
-      ]);
+      rows.push(mapWrongRecordToRow_({
+        id: String(payload.wrong[j] || '').trim(),
+        name: name,
+        pick: String(picks[j] || '未作答').trim(),
+        ts: ts,
+        answer: '',
+        subject: String(payload.subject || '').trim(),
+        chapter: '',
+        question: '',
+        explanation: '',
+        calc: '',
+        sourcePage: '',
+        device: device
+      }, sheetHeaders));
     }
   }
   return rows;
