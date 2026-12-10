@@ -724,6 +724,15 @@ function normalizeAnswerLetter(val) {
   return m ? m[1] : s;
 }
 
+function isValidAnsLetter(val) {
+  return /^[A-D]$/.test(normalizeAnswerLetter(val));
+}
+
+function looksLikeQuestionStem(val) {
+  const t = toTrimmedStr(val);
+  return /[？?]$/.test(t) || /下列何者|何者屬於|何者正確|何者錯誤|何者為|請問|依據|根據/.test(t);
+}
+
 function pickField(raw, keys) {
   for (const k of keys) {
     if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== "") {
@@ -731,6 +740,64 @@ function pickField(raw, keys) {
     }
   }
   return "";
+}
+
+/**
+ * 若工作表表頭為 15 欄（H=選項A、I=選項B、J=選項C、K=選項D、L=正確答案），
+ * 但資料列本身為舊 18 欄左移 3 欄（導致 I=正確答案 "B"、H=選項D、J=解析、K=日期、真正選項落在題型小標籤），
+ * 立即還原為正確 15 欄對位，確保 H/I/J/K/L 精準對應 選項A~D 與 正確答案。
+ */
+function alignRowToCanonical15(item) {
+  const ansL = normalizeAnswerLetter(item["正確答案"]);
+  const ansI = normalizeAnswerLetter(item["選項B"]);
+
+  if (isValidAnsLetter(ansL)) {
+    item["正確答案"] = ansL;
+    return item;
+  }
+
+  // 錯位特徵：L 欄非 A~D，而 I 欄（選項B 位置）為單一答案字母 A~D
+  if (isValidAnsLetter(ansI) && item["選項A"] && (item["選項C"] || item["選項D"] || item["題型2"] || item["題型3"])) {
+    const colC = item["章節"];
+    const colD = item["題型1"];
+    const colE = item["題型2"];
+    const colF = item["題型3"];
+    const colG = item["題目"];
+    const colH = item["選項A"]; // 實為選項D
+    const colJ = item["選項C"]; // 實為解析
+    const colL = item["正確答案"]; // 實為題型
+    const colM = item["解析"];     // 實為法規依據
+    const colN = item["計算式"];   // 實為核心考點
+    const colO = item["來源頁碼"]; // 實為題庫來源
+
+    const gIsStem = looksLikeQuestionStem(colG) && !looksLikeQuestionStem(colD);
+    const stem = gIsStem ? colG : (colD || colG);
+    const optA = gIsStem ? colD : colE;
+    const optB = gIsStem ? colE : colF;
+    const optC = gIsStem ? colF : colG;
+    const optD = colH;
+
+    return {
+      "ID": item["ID"],
+      "考科": item["考科"],
+      "章節": colN || colC,
+      "題型1": colL,
+      "題型2": colC,
+      "題型3": "",
+      "題目": stem,
+      "選項A": optA,   // H 對位
+      "選項B": optB,   // I 對位
+      "選項C": optC,   // J 對位
+      "選項D": optD,   // K 對位
+      "正確答案": ansI, // L 對位
+      "解析": colJ,
+      "計算式": "",
+      "來源頁碼": [colM, colO].filter(Boolean).join(" / ")
+    };
+  }
+
+  item["正確答案"] = ansL;
+  return item;
 }
 
 function buildItemFrom15Row(row) {
@@ -751,8 +818,10 @@ function buildItemFrom15Row(row) {
     "計算式": toTrimmedStr(row[COL15.CALC]),
     "來源頁碼": toTrimmedStr(row[COL15.SOURCE])
   };
-  if (!item["ID"] || item["ID"] === "ID" || !item["題目"] || item["題目"] === "題目") return null;
-  return item;
+  if (!item["ID"] || item["ID"] === "ID") return null;
+  const aligned = alignRowToCanonical15(item);
+  if (!aligned["題目"] || aligned["題目"] === "題目") return null;
+  return aligned;
 }
 
 function normalizeQuestion15(raw) {
@@ -772,10 +841,10 @@ function normalizeQuestion15(raw) {
   // 2) 物件格式：嚴格依 15 欄鍵名與 H/I/J/K/L 欄位對位（絕不讀取 18 欄舊位置）
   const item = {
     "ID": pickField(raw, ["ID", "A"]),
-    "考科": pickField(raw, ["考科", "B"]),
-    "章節": pickField(raw, ["章節", "C"]),
-    "題型1": pickField(raw, ["題型1", "D"]),
-    "題型2": pickField(raw, ["題型2", "E"]),
+    "考科": pickField(raw, ["考科", "單元", "B"]),
+    "章節": pickField(raw, ["章節", "核心考點標籤", "C"]),
+    "題型1": pickField(raw, ["題型1", "題型", "D"]),
+    "題型2": pickField(raw, ["題型2", "難度", "E"]),
     "題型3": pickField(raw, ["題型3", "F"]),
     "題目": pickField(raw, ["題目", "G"]),
     "選項A": pickField(raw, ["選項A", "選項 A", "H"]),                              // H 欄
@@ -785,11 +854,22 @@ function normalizeQuestion15(raw) {
     "正確答案": normalizeAnswerLetter(pickField(raw, ["正確答案", "答案", "L"])),    // L 欄
     "解析": pickField(raw, ["解析", "M"]),
     "計算式": pickField(raw, ["計算式", "N"]),
-    "來源頁碼": pickField(raw, ["來源頁碼", "O"])
+    "來源頁碼": pickField(raw, ["來源頁碼", "法規與標準依據", "O"])
   };
 
-  if (!item["ID"] || item["ID"] === "ID" || !item["題目"] || item["題目"] === "題目") return null;
-  return item;
+  if (!item["ID"] || item["ID"] === "ID") return null;
+  const aligned = alignRowToCanonical15(item);
+  if (!aligned["題目"] || aligned["題目"] === "題目") return null;
+  return aligned;
+}
+
+function getExamOptions15(q) {
+  return [
+    { key: "A", col: "H", text: toTrimmedStr(q["選項A"] !== undefined ? q["選項A"] : q["H"]) },
+    { key: "B", col: "I", text: toTrimmedStr(q["選項B"] !== undefined ? q["選項B"] : q["I"]) },
+    { key: "C", col: "J", text: toTrimmedStr(q["選項C"] !== undefined ? q["選項C"] : q["J"]) },
+    { key: "D", col: "K", text: toTrimmedStr(q["選項D"] !== undefined ? q["選項D"] : q["K"]) }
+  ];
 }
 
 function detectAlignmentWarning(items) {
@@ -1274,14 +1354,14 @@ function renderCurrentQuestion() {
     ${types.length > 0 ? `<div style="margin-bottom:10px;">${types.map(t => `<span class="tag-pill">${escHtml(t)}</span>`).join("")}${q["來源頁碼"] ? `<span class="tag-pill">頁碼：${escHtml(q["來源頁碼"])}</span>` : ""}</div>` : ""}
     <div style="font-size:1.08rem;font-weight:600;line-height:1.65;margin-bottom:16px;">${escHtml(q["題目"])}</div>
     <div>
-      ${OPTION_FIELDS_15.map(({ key: opt, field }) => {
+      ${getExamOptions15(q).map(({ key: opt, col, text }) => {
         let cls = "opt-item";
         if (picked === opt) cls += " picked";
         if (session.submitted) {
           if (opt === ans) cls += " correct";
           else if (picked === opt) cls += " wrong";
         }
-        return `<button class="${cls}" ${session.submitted ? "disabled" : ""} onclick="selectAnswer('${opt}')"><strong>(${opt})</strong><span>${escHtml(q[field] || "")}</span></button>`;
+        return `<button class="${cls}" data-col="${col}" ${session.submitted ? "disabled" : ""} onclick="selectAnswer('${opt}')"><strong>(${opt})</strong><span>${escHtml(text)}</span></button>`;
       }).join("")}
     </div>
     ${isWrongAfterSubmit ? `

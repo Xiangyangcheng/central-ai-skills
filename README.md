@@ -1,7 +1,11 @@
-<<<<<<< HEAD
 # Central AI Skills — 中央技能、規則與工作流索引總表
 
-本儲存庫為跨裝置（4GB RAM Windows 筆電、小米平板 8、紅米手機）與跨 AI 代理（Antigravity CLI、Gemini CLI、Claude Code、Hermes）的**單一真相來源（Single Source of Truth）**。
+本儲存庫為跨裝置（4GB RAM Windows 筆電、小米平板 8、紅米手機）與跨 AI 代理（Antigravity CLI、Gemini CLI、Claude Code、Hermes）的**單一真相來源（Single Source of Truth）**，自動整併本機五大來源（Hermes、Agents、Knowledge-Base、Copilot、Vault）之 Skill 套件與學習系統檔案。
+
+- 結構清單見 `manifest/skills.json`
+- 更新腳本見 `scripts/build_central.py`
+
+---
 
 ## 1. 全域規則（`rules/`）
 | 檔名 | 用途 | 對應本機路徑 |
@@ -21,17 +25,14 @@
 | :--- | :--- | :--- |
 | 三層系統漸進式整合與體檢 | `workflows/three-tier-integration-audit.md` | Step 0 基線快照 → Step 1 模板與效能 → Step 2 雙軌題庫查驗 → Step 3 五次熔斷測試 → Step 4 人類確認後 `git mv` |
 
-## 4. 分層記憶庫（`memory/`）
+## 4. 分層記憶庫（`memory/`）與 iPAS v8.1 學習入口
 - `memory/RULES.md`：按需載入與精簡輸出鐵律。
 - `memory/INDEX.md`：專案關鍵字觸發地圖（`ai-automation`、`ipas-ipmvp`、`esg-report`）。
 - `memory/KNOWLEDGE_INDEX.md`：已知結論與快取索引。
 - `memory/projects/`：各專案獨立隔離之 `PROGRESS.md` 與 `TASKS.md`。
-=======
-# Central AI Skills Repository
-自動整併自本機五大來源（Hermes、Agents、Knowledge-Base、Copilot、Vault）之 Skill 套件中央倉庫。
-- 結構清單見 `manifest/skills.json`
-- 更新腳本見 `scripts/build_central.py`
-
+- `final_plan_for_agy.md`：iPAS / IPMVP 教育學習系統重建計劃書 v8.1（正式庫 `15NRH...`、15 欄、4 分頁）。
+- `Code.gs`：對齊 v8.1 之 GAS 後端（`ensureSheets()`、`migrateFromBackup()`、`doGet ?action=questions`、`doPost` 寫回 `Results` / `WrongBook`）。
+- `hub.html`：對齊 v8.1 之整合備考工作台（15 欄、僅採用 GAS 題庫、交卷寫回；嚴禁修改鎖定之 `index.html`）。
 
 ---
 
@@ -57,7 +58,7 @@
 | :--- | :--- | :--- |
 | 大型複雜專案分階段推進 | `gsd-core` *(open-gsd)* | 啟動 GSD 工作流，將大任務拆解為獨立子任務逐一執行 |
 | 專案越來越亂，排定清理順序 | `ponytail` | 「用 `ponytail` 掃描目前 repo，排出最優先該修簡的項目」 |
-| 改完程式碼，檢查潛在 Bug 與 PR 問題 | `code-review` | `/plugin install code-review@claude-plugins-official` 后執行審查 |
+| 改完程式碼，檢查潛在 Bug 與 PR 問題 | `code-review` | `/plugin install code-review@claude-plugins-official` 後執行審查 |
 
 ---
 
@@ -89,6 +90,5 @@
 ### 🛡️ 維護與安全防呆指令（一鍵同步）
 ```bash
 # 同步本機五大來源 + 外部精選 Skills + 自動隔離紅燈檔案 + 推送 GitHub
-cd ~/.central-ai-skills && ./sync_central.sh
+cd ~/central-ai-skills && ./sync_central.sh
 ```
->>>>>>> 64c2eac52e254907d2bdffe1cb81bc4faea9f5e8
