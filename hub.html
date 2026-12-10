@@ -309,8 +309,8 @@
         <div class="q-dots" id="exam-q-dots"></div>
         <div id="exam-q-body"></div>
         <div id="exam-nav-bar" style="display:flex;justify-content:space-between;margin-top:18px;padding-top:14px;border-top:1px solid var(--border-light);">
-          <button class="btn btn-white" onclick="moveQuestion(-1)">⬅️ 上一題</button>
-          <button class="btn btn-dark-green" onclick="moveQuestion(1)">下一題 ➡️</button>
+          <button id="btn-prev-q" class="btn btn-white" onclick="moveQuestion(-1)">⬅️ 上一題</button>
+          <button id="btn-next-q" class="btn btn-dark-green" onclick="moveQuestion(1)">下一題 ➡️</button>
         </div>
       </div>
     </div>
@@ -1043,36 +1043,88 @@ window.IPASSyncBridge = {
     }
   },
 
+  async postGasJson(url, bodyObj) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        redirect: "follow",
+        body: JSON.stringify(bodyObj),
+        signal: ctrl.signal
+      });
+      clearTimeout(tid);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
+    } catch (e) {
+      clearTimeout(tid);
+      throw e;
+    }
+  },
+
   async submitExamToGas(payload) {
     const url = getGasUrl();
     if (!url) {
       return { ok: false, error: "尚未設定 15NRH GAS Exec URL" };
     }
     try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 12000);
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        redirect: "follow",
-        body: JSON.stringify(payload),
-        signal: ctrl.signal
-      });
-      clearTimeout(tid);
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const json = await res.json();
+      const json = await this.postGasJson(url, payload);
       if (json && (json.ok === true || json.status === "synced")) {
         return {
           ok: true,
-          resultsWritten: json.resultsWritten || 1,
-          wrongWritten: json.wrongWritten || 0,
+          resultsWritten: json.resultsWritten !== undefined ? json.resultsWritten : 1,
+          wrongWritten: json.wrongWritten !== undefined ? json.wrongWritten : (Array.isArray(payload.wrongs) ? payload.wrongs.length : 0),
           timestamp: json.timestamp || new Date().toLocaleString("zh-TW", { hour12: false })
         };
       }
-      return { ok: false, error: (json && json.error) || "GAS 回傳寫入失敗" };
+
+      // 若遠端部署為舊版雙請求端點（不支援 type:"submit"），自動相容分批寫入 result + wrong
+      const errMsg = String((json && json.error) || "");
+      if (payload.type === "submit" && /submit|不支援|type/i.test(errMsg)) {
+        const resPayload = {
+          type: "result",
+          name: payload.name,
+          subject: payload.subject,
+          correct: payload.correct,
+          total: payload.total,
+          score: payload.score,
+          durationSec: payload.durationSec,
+          device: payload.device,
+          source: payload.source
+        };
+        const r1 = await this.postGasJson(url, resPayload);
+        if (!r1 || !(r1.ok === true || r1.status === "synced")) {
+          return { ok: false, error: (r1 && r1.error) || "GAS 寫入 Results 失敗" };
+        }
+        let wrongWritten = 0;
+        if (Array.isArray(payload.wrongs) && payload.wrongs.length > 0) {
+          const wrongPayload = {
+            type: "wrong",
+            name: payload.name,
+            subject: payload.subject,
+            device: payload.device,
+            wrongs: payload.wrongs,
+            wrong: payload.wrongs.map(w => w.id),
+            pick: payload.wrongs.map(w => w.pick).join(",")
+          };
+          const r2 = await this.postGasJson(url, wrongPayload);
+          if (!r2 || !(r2.ok === true || r2.status === "synced")) {
+            return { ok: false, error: (r2 && r2.error) || "GAS 寫入 WrongBook 失敗" };
+          }
+          wrongWritten = r2.wrongWritten !== undefined ? r2.wrongWritten : payload.wrongs.length;
+        }
+        return {
+          ok: true,
+          resultsWritten: r1.resultsWritten !== undefined ? r1.resultsWritten : 1,
+          wrongWritten: wrongWritten,
+          timestamp: r1.timestamp || new Date().toLocaleString("zh-TW", { hour12: false })
+        };
+      }
+
+      return { ok: false, error: errMsg || "GAS 回傳寫入失敗" };
     } catch (e) {
       return {
         ok: false,
@@ -1373,6 +1425,40 @@ function renderCurrentQuestion() {
       </div>
     ` : ""}
   `;
+  updateExamNavButtons();
+}
+
+function updateExamNavButtons() {
+  const prevBtn = document.getElementById("btn-prev-q");
+  const nextBtn = document.getElementById("btn-next-q");
+  const total = session.list.length;
+  const isFirst = session.idx <= 0;
+  const isLast = total > 0 && session.idx >= total - 1;
+
+  if (prevBtn) {
+    prevBtn.disabled = total === 0 || isFirst;
+  }
+  if (nextBtn) {
+    if (total === 0) {
+      nextBtn.textContent = "下一題 ➡️";
+      nextBtn.className = "btn btn-dark-green";
+      nextBtn.disabled = true;
+    } else if (isLast) {
+      if (session.submitted) {
+        nextBtn.textContent = "✅ 已交卷";
+        nextBtn.className = "btn btn-white";
+        nextBtn.disabled = true;
+      } else {
+        nextBtn.textContent = "✅ 交卷結算";
+        nextBtn.className = "btn btn-emerald";
+        nextBtn.disabled = false;
+      }
+    } else {
+      nextBtn.textContent = "下一題 ➡️";
+      nextBtn.className = "btn btn-dark-green";
+      nextBtn.disabled = false;
+    }
+  }
 }
 
 function selectAnswer(opt) {
@@ -1383,10 +1469,16 @@ function selectAnswer(opt) {
 }
 
 function moveQuestion(step) {
+  if (session.list.length === 0) return;
   const n = session.idx + step;
   if (n >= 0 && n < session.list.length) {
     session.idx = n;
     renderCurrentQuestion();
+    return;
+  }
+  // 最後一題（包含僅 1 題）按「下一題 / 交卷結算」直接觸發交卷批改並寫回 Results / WrongBook
+  if (step > 0 && session.idx >= session.list.length - 1 && !session.submitted) {
+    finishAndGradeExam();
   }
 }
 
@@ -1472,6 +1564,9 @@ async function finishAndGradeExam() {
     </div>
     ${wrongOnlyHtml}
   `;
+  if (typeof box.scrollIntoView === "function") {
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 
   refreshAllViews();
   renderCurrentQuestion();
