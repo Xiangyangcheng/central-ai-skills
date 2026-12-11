@@ -9,8 +9,8 @@
 - `three-tier-integration-audit`: 出現 4 次
 - `origin`: 出現 4 次
 - `並同步至`: 出現 3 次
-- `rules`: 出現 3 次
 - `知結論`: 出現 3 次
-- `ipas-ipmvp`: 出現 3 次
+- `rules`: 出現 3 次
 - `esg-report`: 出現 3 次
+- `ipas-ipmvp`: 出現 3 次
 - `cli`: 出現 2 次
