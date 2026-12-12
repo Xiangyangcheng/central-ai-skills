@@ -1184,7 +1184,7 @@ function switchView(viewName, sideBtn = null) {
   }
   if (viewName === "exam" && session.list.length === 0) initExamSession();
   if (viewName === "wrong") renderWrongBook();
-  if (viewName === "learn") renderLearn();
+  if (viewName === "learn") { renderLearn(); CALC_TOOLS.forEach((_, i) => calcToolRun(i)); }
   if (viewName === "calc") {
     calcTool1();
     renderCalcPractice();
@@ -1733,13 +1733,63 @@ function renderLearn() {
     <h3>到期複習佇列（錯題＋標記）：${due.length} 題</h3>
     <p>${due.slice(0, 30).map(q => escHtml(q["ID"])).join("、") || "目前無到期題"}</p>
     <h3>考前公式速查</h3>
-    ${FORMULAS.map(f => `<div class="exp-card" style="margin-bottom:8px;"><strong>${f[0]}</strong><br>${f[1]}</div>`).join("")}
+    ${FORMULAS.map(f => `<div class="exp-card" style="margin-bottom:8px;"><strong>${f[0]}</strong><br>${f[1]}</div>`).join("")}<h3>公式互動計算器（改數字即時算）</h3>${calcToolsHtml()}
     <h3>效能檢測與除錯</h3>
     <div class="exp-card">
       題庫：${bank.length} 題｜章節空白：${blank} 題｜標記中：${markedIds.size} 題｜自評：${Object.keys(selfEvals).length} 題<br>
       頁面載入至此：${Math.round(performance.now() - __t0)} ms｜JS 錯誤：${__errLog.length ? escHtml(__errLog.join("；")) : "無"}<br>
       後端：v8.2（mark/selfeval）｜GAS 連線：${gasState.connected ? "已連線" : "未連線"}
     </div>`;
+}
+
+
+// ===== v8.4 費曼學習法＋公式互動計算器 =====
+function feynmanPanel(q) {
+  const saved = JSON.parse(localStorage.getItem("hermes_feynman_v1") || "{}")[q["ID"]] || "";
+  return `<div class="exp-card" style="margin-top:10px;background:#fffbeb;">
+    <strong>🧑‍🏫 費曼學習法：用自己的話教一次</strong>
+    <div style="font-size:0.88rem;margin:6px 0;">步驟：1) 不看解析，用白話寫「為什麼正解對、錯選項錯在哪」 2) 卡住的地方就是不懂處，回去看解析 3) 簡化到能教給外行人 4) 自評後存檔，下次複習先看自己寫的。</div>
+    <textarea id="fey-${q["ID"]}" rows="3" style="width:100%;box-sizing:border-box;" placeholder="例：這題考…，關鍵是…，我之前錯在…">${escHtml(saved)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+      <button class="btn btn-dark-green" onclick="saveFeynman('${q["ID"]}')">存檔我的講解</button>
+      <button class="btn btn-white" onclick="feynmanCheck('${q["ID"]}')">檢查講解完整度</button>
+      <span id="fey-msg-${q["ID"]}" style="font-size:0.85rem;align-self:center;"></span>
+    </div></div>`;
+}
+function saveFeynman(id) {
+  const all = JSON.parse(localStorage.getItem("hermes_feynman_v1") || "{}");
+  all[id] = document.getElementById("fey-" + id).value;
+  localStorage.setItem("hermes_feynman_v1", JSON.stringify(all));
+  document.getElementById("fey-msg-" + id).textContent = "✅ 已存檔";
+}
+function feynmanCheck(id) {
+  const t = document.getElementById("fey-" + id).value.trim();
+  const q = bank.find(x => x["ID"] === id);
+  const keys = ((q && q["解析"]) || "").match(/[一-鿿]{2,4}/g) || [];
+  const hit = [...new Set(keys)].filter(k => t.includes(k)).length;
+  const msg = t.length < 30 ? "太短：至少寫 30 字，把因果講完整"
+    : hit < 3 ? "關鍵詞覆蓋低（" + hit + "）：回解析找核心概念再重寫"
+    : "✅ 講解完整（" + t.length + " 字，關鍵詞命中 " + hit + "），存檔後下次先默寫";
+  document.getElementById("fey-msg-" + id).textContent = msg;
+}
+const CALC_TOOLS = [
+ ["電力排碳","用電量(kWh)×排碳係數(kg/kWh)÷1000 = tCO2e",[["用電量",100000],["排碳係數",0.494]],v=>v[0]*v[1]/1000,"tCO2e"],
+ ["COP/EER","EER = COP×860 (kcal/h·kW)",[["COP",3.5]],v=>v[0]*860,"EER"],
+ ["回收期","簡單回收期 = 投資 ÷ 年節省",[["投資(萬)",100],["年節省(萬)",25]],v=>v[0]/v[1],"年"],
+ ["節能量(IPMVP)","節能量 = 調整後基準線 − 報告期能耗",[["基準線(kWh)",120000],["報告期(kWh)",95000]],v=>v[0]-v[1],"kWh"],
+ ["T-REC","憑證張數 = 再生能源電量(MWh)（1張=1MWh）",[["電量(MWh)",250]],v=>v[0],"張"],
+ ["排放強度","強度 = 排放量 ÷ 產量",[["排放(t)",700],["產量",1000]],v=>v[0]/v[1],"t/單位"],
+];
+function calcToolRun(i) {
+  const t = CALC_TOOLS[i];
+  const vals = t[2].map((_, j) => parseFloat(document.getElementById("ct-" + i + "-" + j).value) || 0);
+  document.getElementById("ct-out-" + i).textContent = "= " + t[3](vals).toLocaleString(undefined,{maximumFractionDigits:3}) + " " + t[4];
+}
+function calcToolsHtml() {
+  return CALC_TOOLS.map((t, i) => `<div class="exp-card" style="margin-bottom:8px;">
+    <strong>${t[0]}</strong>｜${t[1]}<br>
+    ${t[2].map((f, j) => `${f[0]} <input id="ct-${i}-${j}" type="number" value="${f[1]}" style="width:110px;" oninput="calcToolRun(${i})">`).join(" ")}
+    <strong id="ct-out-${i}"></strong></div>`).join("");
 }
 
 function renderWrongBook() {
@@ -1773,7 +1823,7 @@ function renderWrongBook() {
           ${escHtml(q["解析"] || "")}
           ${q["計算式"] ? `<br><strong>計算式：</strong><code>${escHtml(q["計算式"])}</code>` : ""}
           ${q["來源頁碼"] ? `<br><strong>來源頁碼：</strong>${escHtml(q["來源頁碼"])}` : ""}
-        </div>
+        </div>${feynmanPanel(q)}
       </div>
     `;
   }).join("");
