@@ -722,13 +722,25 @@ function toTrimmedStr(val) {
 
 function normalizeAnswerLetter(val) {
   const s = toTrimmedStr(val).toUpperCase();
-  if (/^[A-D]$/.test(s)) return s;
+  // v8.5 複選：接受 BC、ABD、B,C、B、C 等組合，去重並依 A-D 排序
+  const compact = s.replace(/[\s,，、/／+＋]/g, "");
+  if (/^[A-D]{1,4}$/.test(compact)) return [...new Set(compact)].sort().join("");
   const m = s.match(/^(?:選項\s*|答案\s*[:：]?\s*)?[\(（]?([A-D])[\)）]?$/);
   return m ? m[1] : s;
 }
 
 function isValidAnsLetter(val) {
-  return /^[A-D]$/.test(normalizeAnswerLetter(val));
+  return /^[A-D]{1,4}$/.test(normalizeAnswerLetter(val));
+}
+
+function isMultiSelectQuestion(q) {
+  const ans = normalizeAnswerLetter(q && q["正確答案"]);
+  const types = [q && q["題型1"], q && q["題型2"], q && q["題型3"]].join(" ");
+  return ans.length > 1 || /複選|多選/.test(types) || /\(複選\)|（複選）/.test(String((q && q["題目"]) || ""));
+}
+
+function answerOptionText(q, ans) {
+  return [...String(ans || "")].map(a => `(${a}) ${q["選項" + a] || ""}`).join("；");
 }
 
 function looksLikeQuestionStem(val) {
@@ -878,7 +890,7 @@ function getExamOptions15(q) {
 function detectAlignmentWarning(items) {
   if (!Array.isArray(items) || items.length === 0) return "";
   const bad = items.filter(q => {
-    const ansOk = /^[A-D]$/.test(q["正確答案"]);
+    const ansOk = /^[A-D]{1,4}$/.test(q["正確答案"]);
     const optLooksLikeAns = /^[A-D]$/i.test(q["選項B"]) && !ansOk;
     const missingOpts = !q["選項A"] || !q["選項B"] || !q["選項C"] || !q["選項D"];
     return optLooksLikeAns || (!ansOk && missingOpts);
@@ -1412,6 +1424,7 @@ function renderCurrentQuestion() {
       <a href="javascript:void(0)" style="color:var(--emerald-dark);font-weight:700;text-decoration:none;" onclick="window.IPASSyncBridge.openObsidian('${safeObs}')">📓 開啟 Obsidian 筆記</a>
     </div>
     ${types.length > 0 ? `<div style="margin-bottom:10px;">${types.map(t => `<span class="tag-pill">${escHtml(t)}</span>`).join("")}${q["來源頁碼"] ? `<span class="tag-pill">頁碼：${escHtml(q["來源頁碼"])}</span>` : ""}</div>` : ""}
+    ${isMultiSelectQuestion(q) ? `<div style="margin-bottom:10px;"><span class="tag-pill" style="background:#fef3c7;color:#92400e;font-weight:800;">☑ 複選題：可點選多個選項，再按下一題${interactiveMode ? "或檢查答案" : ""}；已選 ${escHtml(picked || "（尚未選）")}</span></div>` : ""}
     <div style="font-size:1.08rem;font-weight:600;line-height:1.65;margin-bottom:16px;">${escHtml(q["題目"])}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
       <button class="btn ${markedIds.has(q["ID"])?"btn-amber":"btn-white"}" onclick="toggleMark('${q["ID"]}')" ${session.submitted?"disabled":""}>${markedIds.has(q["ID"])?"★ 已標記":"☆ 標記這題"}</button>
@@ -1426,17 +1439,17 @@ function renderCurrentQuestion() {
         <span style="font-size:0.85rem;">🔥 連對 ${streak}（最佳 ${bestStreak}）｜鍵盤 1-4 選答、M 標記</span>
         ${(hintLevel[q["ID"]]||0)>=1?`<div class="exp-card" style="width:100%;">提示1：章節「${escHtml(q["章節"]||"")}」${q["計算式"]?"，本題含計算，先寫公式再代入":"，先排除絕對化敘述選項"}</div>`:""}
         ${(hintLevel[q["ID"]]||0)>=2?`<div class="exp-card" style="width:100%;">提示2：${escHtml((q["解析"]||"").slice(0,60))}…</div>`:""}
-        ${(hintLevel[q["ID"]]||0)>=3?`<div class="exp-card" style="width:100%;">提示3：正確答案開頭字母為 ${escHtml(ans.slice(0,1))}，想想為什麼其他選項不對</div>`:""}
+        ${(hintLevel[q["ID"]]||0)>=3?`<div class="exp-card" style="width:100%;">提示3：${isMultiSelectQuestion(q) ? `本題共有 ${ans.length} 個正確選項，逐一判斷每個選項是否成立` : `正確答案開頭字母為 ${escHtml(ans.slice(0,1))}，想想為什麼其他選項不對`}</div>`:""}
         ${checkedIds[q["ID"]]!==undefined?`<div class="exp-card" style="width:100%;${checkedIds[q["ID"]]?"background:#ecfdf5;":"background:#fef2f2;"}">${checkedIds[q["ID"]]?"✅ 答對！":"❌ 答錯，正解 ("+escHtml(ans)+")"}<br><strong>解析：</strong>${escHtml(q["解析"]||"尚無解析")}${q["計算式"]?`<br><strong>計算式：</strong><code>${escHtml(q["計算式"])}</code>`:""}</div>`:""}
       `:""}
     </div>
     <div>
       ${getExamOptions15(q).map(({ key: opt, col, text }) => {
         let cls = "opt-item";
-        if (picked === opt) cls += " picked";
+        if ((picked || "").includes(opt)) cls += " picked";
         if (session.submitted) {
-          if (opt === ans) cls += " correct";
-          else if (picked === opt) cls += " wrong";
+          if (ans.includes(opt)) cls += " correct";
+          else if ((picked || "").includes(opt)) cls += " wrong";
         }
         return `<button class="${cls}" data-col="${col}" ${session.submitted ? "disabled" : ""} onclick="selectAnswer('${opt}')"><strong>(${opt})</strong><span>${escHtml(text)}</span></button>`;
       }).join("")}
@@ -1501,7 +1514,7 @@ function toggleInteractive() {
 function checkInteractive() {
   const q = session.list[session.idx]; if (!q) return;
   const picked = session.answers[q["ID"]];
-  if (!picked) { alert("先選一個答案"); return; }
+  if (!picked) { alert(isMultiSelectQuestion(q) ? "先選至少一個答案（複選可多選）" : "先選一個答案"); return; }
   const ans = String(q["正確答案"] || "").toUpperCase();
   checkedIds[q["ID"]] = picked === ans;
   if (picked === ans) { streak++; bestStreak = Math.max(bestStreak, streak); } else { streak = 0; }
@@ -1524,7 +1537,15 @@ document.addEventListener("keydown", e => {
 function selectAnswer(opt) {
   if (session.submitted || session.list.length === 0) return;
   const q = session.list[session.idx];
-  session.answers[q["ID"]] = opt;
+  if (isMultiSelectQuestion(q)) {
+    const cur = new Set(String(session.answers[q["ID"]] || ""));
+    cur.has(opt) ? cur.delete(opt) : cur.add(opt);
+    const next = [...cur].sort().join("");
+    if (next) session.answers[q["ID"]] = next; else delete session.answers[q["ID"]];
+  } else {
+    session.answers[q["ID"]] = opt;
+  }
+  delete checkedIds[q["ID"]]; // 改選後舊的互動檢查結果失效
   renderCurrentQuestion();
 }
 
@@ -1640,7 +1661,7 @@ async function finishAndGradeExam() {
     score: score,
     durationSec: durationSec,
     device: window.IPASSyncBridge.getDeviceId(),
-    source: "hub_v8.2",
+    source: "hub_v8.5",
     wrongs: wrongItems
   };
 
@@ -1648,11 +1669,11 @@ async function finishAndGradeExam() {
   try {
     const gasUrl = getGasUrl();
     if (gasUrl && markedIds.size > 0) {
-      await window.IPASSyncBridge.postGasJson(gasUrl, { type: "mark", name: learnerName, questionIds: Array.from(markedIds), source: "hub_v8.2" });
+      await window.IPASSyncBridge.postGasJson(gasUrl, { type: "mark", name: learnerName, questionIds: Array.from(markedIds), source: "hub_v8.5" });
     }
     const evalList = Object.values(selfEvals);
     if (gasUrl && evalList.length > 0) {
-      await window.IPASSyncBridge.postGasJson(gasUrl, { type: "selfeval", name: learnerName, evals: evalList, source: "hub_v8.2" });
+      await window.IPASSyncBridge.postGasJson(gasUrl, { type: "selfeval", name: learnerName, evals: evalList, source: "hub_v8.5" });
     }
   } catch (e) { console.warn("mark/selfeval sync failed", e); }
   const statusEl = document.getElementById("gas-write-status");
@@ -1819,7 +1840,7 @@ function renderWrongBook() {
         </div>
         <div style="font-weight:700;margin:8px 0;">${i + 1}. ${escHtml(q["題目"])}</div>
         <div class="exp-card" style="margin-top:6px;">
-          <strong>正確答案：(${escHtml(ans)}) ${escHtml(q["選項" + ans] || "")}</strong><br>
+          <strong>正確答案：${escHtml(answerOptionText(q, ans))}</strong><br>
           ${escHtml(q["解析"] || "")}
           ${q["計算式"] ? `<br><strong>計算式：</strong><code>${escHtml(q["計算式"])}</code>` : ""}
           ${q["來源頁碼"] ? `<br><strong>來源頁碼：</strong>${escHtml(q["來源頁碼"])}` : ""}
@@ -2089,7 +2110,7 @@ function renderCalcPractice() {
   ansBox.classList.add("hidden");
   const ans = String(q["正確答案"] || "").toUpperCase();
   ansBox.innerHTML = `
-    <strong>正確答案：(${escHtml(ans)}) ${escHtml(q["選項" + ans] || "")}</strong><br>
+    <strong>正確答案：${escHtml(answerOptionText(q, ans))}</strong><br>
     ${q["計算式"] ? `<strong>計算式：</strong><code>${escHtml(q["計算式"])}</code><br>` : ""}
     <strong>詳解：</strong>${escHtml(q["解析"] || "")}
     ${q["來源頁碼"] ? `<br><strong>來源頁碼：</strong>${escHtml(q["來源頁碼"])}` : ""}
