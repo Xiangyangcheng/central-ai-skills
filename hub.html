@@ -1392,6 +1392,7 @@ function toggleMark(id){ markedIds.has(id)?markedIds.delete(id):markedIds.add(id
 function setSelfEval(id,chapter,result){ selfEvals[id]={id:id,chapter:chapter,result:result}; renderCurrentQuestion(); }
 function renderCurrentQuestion() {
   if (session.list.length === 0) return;
+  trackQTime(); autosave();
   const q = session.list[session.idx];
   const picked = session.answers[q["ID"]];
   const ans = String(q["正確答案"] || "").toUpperCase();
@@ -1755,7 +1756,7 @@ function renderLearn() {
     <p>${due.slice(0, 30).map(q => escHtml(q["ID"])).join("、") || "目前無到期題"}</p>
     <h3>考前公式速查</h3>
     ${FORMULAS.map(f => `<div class="exp-card" style="margin-bottom:8px;"><strong>${f[0]}</strong><br>${f[1]}</div>`).join("")}<h3>公式互動計算器（改數字即時算）</h3>${calcToolsHtml()}
-    <h3>效能檢測與除錯</h3>
+    ${v86PanelsHtml()}<h3>效能檢測與除錯</h3>
     <div class="exp-card">
       題庫：${bank.length} 題｜章節空白：${blank} 題｜標記中：${markedIds.size} 題｜自評：${Object.keys(selfEvals).length} 題<br>
       頁面載入至此：${Math.round(performance.now() - __t0)} ms｜JS 錯誤：${__errLog.length ? escHtml(__errLog.join("；")) : "無"}<br>
@@ -1813,6 +1814,95 @@ function calcToolsHtml() {
     <strong id="ct-out-${i}"></strong></div>`).join("");
 }
 
+
+// ===== v8.6 優化：防白屏/自動暫存續考/每題計時/錯因標籤/分軌統計/弱點加權/跨標準對照 =====
+const SCHEMA_V = "8.6";
+try { if (localStorage.getItem("hermes_schema") !== SCHEMA_V) localStorage.setItem("hermes_schema", SCHEMA_V); } catch(e) {}
+window.addEventListener("error", e => {
+  const b = document.getElementById("learn-body");
+  if (b && !b.innerHTML) b.innerHTML = "<div class='warn-box'>⚠️ 頁面發生錯誤已攔截，請重新整理；作答暫存仍在。</div>";
+});
+const qTimes = {};
+let lastQId = null, lastQTs = Date.now();
+function trackQTime() {
+  if (!session.list.length) return;
+  const q = session.list[session.idx];
+  if (lastQId && lastQId !== q["ID"]) qTimes[lastQId] = (qTimes[lastQId] || 0) + Math.round((Date.now() - lastQTs) / 1000);
+  if (lastQId !== q["ID"]) { lastQId = q["ID"]; lastQTs = Date.now(); }
+}
+function autosave() {
+  try {
+    localStorage.setItem("hermes_autosave_v1", JSON.stringify({
+      ids: session.list.map(q => q["ID"]), answers: session.answers, idx: session.idx,
+      subject: session.subjectLabel, ts: Date.now(), submitted: session.submitted }));
+  } catch(e) {}
+}
+function resumeAutosave() {
+  try {
+    const d = JSON.parse(localStorage.getItem("hermes_autosave_v1") || "null");
+    if (!d || d.submitted || !d.ids || !d.ids.length) return false;
+    const list = d.ids.map(id => bank.find(q => q["ID"] === id)).filter(Boolean);
+    if (!list.length) return false;
+    session.list = list; session.answers = d.answers || {}; session.idx = Math.min(d.idx || 0, list.length - 1);
+    session.submitted = false; session.subjectLabel = d.subject || "續考";
+    switchView("exam"); renderCurrentQuestion();
+    alert("已回復未交卷作答（" + new Date(d.ts).toLocaleString() + " 暫存）");
+    return true;
+  } catch(e) { return false; }
+}
+const ERR_CAUSES = ["概念不清","公式記錯","單位換算","讀題疏忽","法規年份","計算粗心","選項陷阱","時間不足","猜答"];
+function setErrCause(id, cause) {
+  const all = JSON.parse(localStorage.getItem("hermes_errcause_v1") || "{}");
+  all[id] = cause; localStorage.setItem("hermes_errcause_v1", JSON.stringify(all));
+  renderWrongBook();
+}
+function errCauseHtml(q) {
+  const cur = JSON.parse(localStorage.getItem("hermes_errcause_v1") || "{}")[q["ID"]] || "";
+  return `<div style="margin-top:8px;font-size:0.88rem;">錯因分類：${ERR_CAUSES.map(c =>
+    `<button class="btn ${cur===c?"btn-amber":"btn-white"}" style="padding:2px 8px;font-size:0.78rem;margin:2px;" onclick="setErrCause('${q["ID"]}','${c}')">${c}</button>`).join("")}</div>`;
+}
+function startWeakExam() {
+  const stats = loadStatsMap();
+  const scored = bank.map(q => {
+    const st = stats[q["ID"]] || { attempted: 0, wrong: 0 };
+    const w = st.wrong * 3 + (markedIds.has(q["ID"]) ? 2 : 0) + (st.attempted === 0 ? 1 : 0) + Math.random();
+    return { q, w };
+  }).sort((a, b) => b.w - a.w).slice(0, 10);
+  session.list = scored.map(x => x.q); session.idx = 0; session.answers = {};
+  session.submitted = false; session.subjectLabel = "弱點加權10題";
+  switchView("exam"); renderCurrentQuestion();
+}
+const XSTD = [
+ ["ISO 14064-1","組織溫室氣體盤查","範疇/類別、基準年、重大性"],
+ ["ISO 14067","產品碳足跡","功能單位、系統界限、分配"],
+ ["ISO 14068-1","碳中和","減量優先、抵換僅處理殘餘排放"],
+ ["ISO 50001","能源管理系統","EnB/EnPI、PDCA"],
+ ["SBTi","科學基礎減量目標","1.5°C路徑、範疇三覆蓋率"],
+ ["CBAM","歐盟碳邊境調整","申報期→繳交憑證、嵌入排放"],
+ ["IPMVP","節能績效量測驗證","Option A/B/C/D、調整後基準線"],
+];
+function v86PanelsHtml() {
+  const stats = loadStatsMap();
+  const grp = { "iPAS考科一": [0,0,0], "iPAS考科二": [0,0,0], "IPMVP": [0,0,0] };
+  bank.forEach(q => {
+    const g = q["考科"] === "IPMVP" ? "IPMVP" : (q["考科"] === "考科一" ? "iPAS考科一" : "iPAS考科二");
+    const st = stats[q["ID"]] || { attempted: 0, wrong: 0 };
+    grp[g][0]++; grp[g][1] += st.attempted; grp[g][2] += st.wrong;
+  });
+  const causes = JSON.parse(localStorage.getItem("hermes_errcause_v1") || "{}");
+  const cc = {}; Object.values(causes).forEach(c => cc[c] = (cc[c] || 0) + 1);
+  const topCauses = Object.entries(cc).sort((a,b) => b[1]-a[1]).slice(0,3);
+  const times = Object.entries(qTimes).sort((a,b) => b[1]-a[1]).slice(0,5);
+  return `<h3>分軌統計（錯誤率含分母）</h3>
+    ${Object.entries(grp).map(([g,v]) => `<div class="exp-card" style="margin-bottom:6px;"><strong>${g}</strong>：${v[0]} 題｜作答 ${v[1]} 次｜錯誤 ${v[2]} 次｜錯誤率 ${v[1] ? Math.round(v[2]/v[1]*100) + "% (" + v[2] + "/" + v[1] + ")" : "無資料 (0/0)"}</div>`).join("")}
+    <h3>錯因 Top 3</h3><p>${topCauses.length ? topCauses.map(([c,n]) => c + " " + n + " 題").join("、") : "尚未標記錯因（錯題本每題可標）"}</p>
+    <h3>弱點加權練習</h3><button class="btn btn-emerald" onclick="startWeakExam()">🎯 弱點加權 10 題</button>
+    <button class="btn btn-white" onclick="resumeAutosave()">↩ 回復未交卷作答</button>
+    <h3>每題作答時間（最慢 5 題）</h3><p>${times.length ? times.map(([id,t]) => id + " " + t + "秒").join("、") : "本次開啟後尚無計時資料"}</p>
+    <h3>跨標準對照表</h3>
+    ${XSTD.map(r => `<div class="exp-card" style="margin-bottom:6px;"><strong>${r[0]}</strong>｜${r[1]}｜${r[2]}</div>`).join("")}`;
+}
+
 function renderWrongBook() {
   const stats = loadStatsMap();
   const list = bank.filter(q => ((stats[q["ID"]] && stats[q["ID"]].wrong) || 0) > 0);
@@ -1844,7 +1934,7 @@ function renderWrongBook() {
           ${escHtml(q["解析"] || "")}
           ${q["計算式"] ? `<br><strong>計算式：</strong><code>${escHtml(q["計算式"])}</code>` : ""}
           ${q["來源頁碼"] ? `<br><strong>來源頁碼：</strong>${escHtml(q["來源頁碼"])}` : ""}
-        </div>${feynmanPanel(q)}
+        </div>${feynmanPanel(q)}${errCauseHtml(q)}
       </div>
     `;
   }).join("");
