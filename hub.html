@@ -1418,6 +1418,18 @@ function renderCurrentQuestion() {
       <span style="font-size:0.85rem;color:var(--text-muted);align-self:center;">計算自評：</span>
       ${["會","不確定","不會"].map(r=>`<button class="btn ${selfEvals[q["ID"]]&&selfEvals[q["ID"]].result===r?"btn-dark-green":"btn-white"}" onclick="setSelfEval('${q["ID"]}','${escHtml(q["章節"]||"")}','${r}')" ${session.submitted?"disabled":""}>${r}</button>`).join("")}
     </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+      <button class="btn ${interactiveMode?"btn-dark-green":"btn-white"}" onclick="toggleInteractive()">${interactiveMode?"🎮 互動模式 ON":"🎮 互動模式"}</button>
+      ${interactiveMode?`
+        <button class="btn btn-emerald" onclick="checkInteractive()">✔ 檢查答案 (Enter)</button>
+        <button class="btn btn-white" onclick="showHint()">💡 提示 ${hintLevel[q["ID"]]||0}/3 (H)</button>
+        <span style="font-size:0.85rem;">🔥 連對 ${streak}（最佳 ${bestStreak}）｜鍵盤 1-4 選答、M 標記</span>
+        ${(hintLevel[q["ID"]]||0)>=1?`<div class="exp-card" style="width:100%;">提示1：章節「${escHtml(q["章節"]||"")}」${q["計算式"]?"，本題含計算，先寫公式再代入":"，先排除絕對化敘述選項"}</div>`:""}
+        ${(hintLevel[q["ID"]]||0)>=2?`<div class="exp-card" style="width:100%;">提示2：${escHtml((q["解析"]||"").slice(0,60))}…</div>`:""}
+        ${(hintLevel[q["ID"]]||0)>=3?`<div class="exp-card" style="width:100%;">提示3：正確答案開頭字母為 ${escHtml(ans.slice(0,1))}，想想為什麼其他選項不對</div>`:""}
+        ${checkedIds[q["ID"]]!==undefined?`<div class="exp-card" style="width:100%;${checkedIds[q["ID"]]?"background:#ecfdf5;":"background:#fef2f2;"}">${checkedIds[q["ID"]]?"✅ 答對！":"❌ 答錯，正解 ("+escHtml(ans)+")"}<br><strong>解析：</strong>${escHtml(q["解析"]||"尚無解析")}${q["計算式"]?`<br><strong>計算式：</strong><code>${escHtml(q["計算式"])}</code>`:""}</div>`:""}
+      `:""}
+    </div>
     <div>
       ${getExamOptions15(q).map(({ key: opt, col, text }) => {
         let cls = "opt-item";
@@ -1473,6 +1485,41 @@ function updateExamNavButtons() {
     }
   }
 }
+
+
+// ===== v8.3 互動模式：即時回饋/提示階梯/鍵盤/連對/每題計時（formative，與模考分離）=====
+let interactiveMode = false;
+let checkedIds = {};
+let hintLevel = {};
+let streak = 0, bestStreak = 0;
+let qStartTs = Date.now();
+function toggleInteractive() {
+  interactiveMode = !interactiveMode;
+  checkedIds = {}; hintLevel = {}; streak = 0; qStartTs = Date.now();
+  renderCurrentQuestion();
+}
+function checkInteractive() {
+  const q = session.list[session.idx]; if (!q) return;
+  const picked = session.answers[q["ID"]];
+  if (!picked) { alert("先選一個答案"); return; }
+  const ans = String(q["正確答案"] || "").toUpperCase();
+  checkedIds[q["ID"]] = picked === ans;
+  if (picked === ans) { streak++; bestStreak = Math.max(bestStreak, streak); } else { streak = 0; }
+  renderCurrentQuestion();
+}
+function showHint() {
+  const q = session.list[session.idx]; if (!q) return;
+  hintLevel[q["ID"]] = Math.min(3, (hintLevel[q["ID"]] || 0) + 1);
+  renderCurrentQuestion();
+}
+document.addEventListener("keydown", e => {
+  if (!interactiveMode || session.submitted || !session.list.length) return;
+  const map = { "1": "A", "2": "B", "3": "C", "4": "D" };
+  if (map[e.key]) selectAnswer(map[e.key]);
+  else if (e.key === "Enter") { checkedIds[session.list[session.idx]["ID"]] !== undefined ? moveQuestion(1) : checkInteractive(); }
+  else if (e.key.toLowerCase() === "h") showHint();
+  else if (e.key.toLowerCase() === "m") toggleMark(session.list[session.idx]["ID"]);
+});
 
 function selectAnswer(opt) {
   if (session.submitted || session.list.length === 0) return;
