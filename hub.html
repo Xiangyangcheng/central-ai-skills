@@ -1370,6 +1370,10 @@ function initExamSession(type = "unit") {
   renderCurrentQuestion();
 }
 
+const markedIds = new Set();
+const selfEvals = {};
+function toggleMark(id){ markedIds.has(id)?markedIds.delete(id):markedIds.add(id); renderCurrentQuestion(); }
+function setSelfEval(id,chapter,result){ selfEvals[id]={id:id,chapter:chapter,result:result}; renderCurrentQuestion(); }
 function renderCurrentQuestion() {
   if (session.list.length === 0) return;
   const q = session.list[session.idx];
@@ -1405,6 +1409,11 @@ function renderCurrentQuestion() {
     </div>
     ${types.length > 0 ? `<div style="margin-bottom:10px;">${types.map(t => `<span class="tag-pill">${escHtml(t)}</span>`).join("")}${q["來源頁碼"] ? `<span class="tag-pill">頁碼：${escHtml(q["來源頁碼"])}</span>` : ""}</div>` : ""}
     <div style="font-size:1.08rem;font-weight:600;line-height:1.65;margin-bottom:16px;">${escHtml(q["題目"])}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="btn ${markedIds.has(q["ID"])?"btn-amber":"btn-white"}" onclick="toggleMark('${q["ID"]}')" ${session.submitted?"disabled":""}>${markedIds.has(q["ID"])?"★ 已標記":"☆ 標記這題"}</button>
+      <span style="font-size:0.85rem;color:var(--text-muted);align-self:center;">計算自評：</span>
+      ${["會","不確定","不會"].map(r=>`<button class="btn ${selfEvals[q["ID"]]&&selfEvals[q["ID"]].result===r?"btn-dark-green":"btn-white"}" onclick="setSelfEval('${q["ID"]}','${escHtml(q["章節"]||"")}','${r}')" ${session.submitted?"disabled":""}>${r}</button>`).join("")}
+    </div>
     <div>
       ${getExamOptions15(q).map(({ key: opt, col, text }) => {
         let cls = "opt-item";
@@ -1580,11 +1589,21 @@ async function finishAndGradeExam() {
     score: score,
     durationSec: durationSec,
     device: window.IPASSyncBridge.getDeviceId(),
-    source: "hub_v8.1",
+    source: "hub_v8.2",
     wrongs: wrongItems
   };
 
   const res = await window.IPASSyncBridge.submitExamToGas(payload);
+  try {
+    const gasUrl = getGasUrl();
+    if (gasUrl && markedIds.size > 0) {
+      await window.IPASSyncBridge.postGasJson(gasUrl, { type: "mark", name: learnerName, questionIds: Array.from(markedIds), source: "hub_v8.2" });
+    }
+    const evalList = Object.values(selfEvals);
+    if (gasUrl && evalList.length > 0) {
+      await window.IPASSyncBridge.postGasJson(gasUrl, { type: "selfeval", name: learnerName, evals: evalList, source: "hub_v8.2" });
+    }
+  } catch (e) { console.warn("mark/selfeval sync failed", e); }
   const statusEl = document.getElementById("gas-write-status");
   if (res.ok && res.verified) {
     if (statusEl) {
