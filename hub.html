@@ -188,6 +188,7 @@
     <button class="side-item" onclick="switchView('exam', this)"><span>📝 全真模擬測驗</span><span class="side-badge" id="badge-total-q">0題</span></button>
     <button class="side-item" onclick="switchView('calc', this)"><span>🧮 互動計算實驗室</span><span class="side-badge">實務</span></button>
     <button class="side-item" onclick="switchView('wrong', this)"><span>❌ 錯題本待複習</span><span class="side-badge" id="badge-wrong-q">0題</span></button>
+    <button class="side-item" onclick="switchView('learn', this)"><span>🎓 教育學習中心</span><span class="side-badge">v8.2</span></button>
 
     <div class="side-group-lbl">雙向資源與筆記</div>
     <button class="side-item" onclick="switchView('sync', this)"><span>🔄 GAS / 15欄CSV / Obsidian</span></button>
@@ -196,7 +197,7 @@
 
   <div class="side-footer">
     <div>考生：<strong id="side-user-name">鄭安順 (iPAS中級)</strong></div>
-    <div style="margin-top:4px;opacity:0.8;">正式庫：15NRH... (v8.1)</div>
+    <div style="margin-top:4px;opacity:0.8;">正式庫：15NRH... (v8.2)</div>
   </div>
 </aside>
 
@@ -210,6 +211,7 @@
       <button class="top-tab" onclick="switchView('calc')">計算專題</button>
       <button class="top-tab" onclick="switchView('sync')">GAS 與 CSV</button>
       <button class="top-tab" onclick="switchView('wrong')">錯題本</button>
+      <button class="top-tab" onclick="switchView('learn')">🎓 教育學習</button>
       <a class="top-tab" href="https://gemini.google.com/share/12c701f572b86f29ffba164ed6d88249?skid=61bf9da8-2655-4ce4-b93b-592c1bc8c4b3" target="_blank" style="text-decoration:none;">📘 低碳化精修班</a>
       <a class="top-tab" href="https://gemini.google.com/share/2290121332cd46f726928e34fc50554e?skid=2e871b9a-e1ad-48b5-b498-11b3bdfde6a7" target="_blank" style="text-decoration:none;">📗 淨零管理進階</a>
     </div>
@@ -540,6 +542,7 @@
     </div>
 
     <!-- ================= 畫面 5：GAS / 15 欄 CSV / Obsidian 雙向資料中控台 ================= -->
+    <div id="view-learn" class="hidden"><div id="learn-body"></div></div>
     <div id="view-sync" class="hidden">
       <div class="white-panel">
         <h2 style="margin-bottom:10px;">🔄 雲端 GAS（15NRH...）⇄ 15 欄 CSV ⇄ Obsidian 同步中心</h2>
@@ -1170,7 +1173,7 @@ function saveGasUrlAndReconnect() {
 }
 
 function switchView(viewName, sideBtn = null) {
-  ["home", "exam", "calc", "wrong", "sync"].forEach(v => {
+  ["home", "exam", "calc", "wrong", "sync", "learn"].forEach(v => {
     document.getElementById("view-" + v).classList.add("hidden");
   });
   document.getElementById("view-" + viewName).classList.remove("hidden");
@@ -1181,6 +1184,7 @@ function switchView(viewName, sideBtn = null) {
   }
   if (viewName === "exam" && session.list.length === 0) initExamSession();
   if (viewName === "wrong") renderWrongBook();
+  if (viewName === "learn") renderLearn();
   if (viewName === "calc") {
     calcTool1();
     renderCalcPractice();
@@ -1620,6 +1624,75 @@ async function finishAndGradeExam() {
       statusEl.innerHTML = `❌ 15NRH 正式庫寫回未確認：${escHtml(res.error)}（已加入待補傳佇列） <button class="btn btn-white" style="padding:3px 10px;font-size:0.78rem;margin-left:6px;" onclick="window.IPASSyncBridge.flushQueue(true)">立即重試寫回</button>`;
     }
   }
+}
+
+
+// ===== v8.2 教育學習中心：章節精熟（分母齊全）/到期佇列/公式速查/效能除錯 =====
+const __errLog = [];
+window.addEventListener("error", e => { __errLog.push(String(e.message || e.type)); });
+const __t0 = performance.now();
+function chapterStats() {
+  const stats = loadStatsMap(); const map = {};
+  bank.forEach(q => {
+    const ch = q["章節"] || "（未標章節）";
+    map[ch] = map[ch] || { total: 0, attempted: 0, att: 0, err: 0 };
+    const st = stats[q["ID"]] || { attempted: 0, wrong: 0 };
+    map[ch].total++; if (st.attempted > 0) map[ch].attempted++;
+    map[ch].att += st.attempted; map[ch].err += st.wrong;
+  });
+  return map;
+}
+function masteryLabel(m) {
+  if (m.att === 0) return "無資料";
+  if (m.att < 5) return "資料不足";
+  const r = m.err / m.att;
+  return r >= 0.4 ? "優先補強" : (r >= 0.2 ? "需留意" : "相對穩定");
+}
+function startChapterExam(ch) {
+  const list = bank.filter(q => (q["章節"] || "") === ch);
+  if (!list.length) { alert("此章節無題目"); return; }
+  session.list = list.slice().sort(() => Math.random() - 0.5).slice(0, 25);
+  session.idx = 0; session.answers = {}; session.submitted = false;
+  session.subjectLabel = ch;
+  switchView("exam"); renderCurrentQuestion();
+}
+const FORMULAS = [
+ ["L211 策略與財務","NPV=ΣCFt/(1+r)^t−投資；IRR 使 NPV=0；MACC=年化成本/年減量；CRF=r(1+r)^n/((1+r)^n−1)"],
+ ["L212 節能與能源管理","COP=制冷量/耗電；EER=COP×860；親和定律 功率∝轉速³；EnPI=能耗/產量"],
+ ["L213 再生能源與綠電","年發電量=kWp×等效滿載時數；T-REC 1張=1MWh；容量因數=發電量/(容量×8760)"],
+ ["L221 碳規範與揭露","排放量=活動數據×係數；範疇二=外購電量×電力排碳係數；CO2e=Σ氣體×GWP"],
+ ["L222 自願減量","減量額度=基準線−專案−洩漏；BAU=基期×(1+g)^n"],
+ ["L223 永續供應鏈","產品碳足跡=Σ各階段活動數據×係數（ISO 14067）"],
+ ["IPMVP","節能量=調整後基準線−報告期±調整；CV(RMSE)=RMSE/平均能耗；n=(Z×CV/E)²"],
+];
+function renderLearn() {
+  const el = document.getElementById("learn-body"); if (!el) return;
+  const map = chapterStats();
+  const rows = Object.keys(map).sort().map(ch => {
+    const m = map[ch];
+    const rate = m.att > 0 ? Math.round(m.err / m.att * 100) + "% (" + m.err + "/" + m.att + ")" : "— (0/0)";
+    return `<tr><td>${escHtml(ch)}</td><td>${m.total}</td><td>${m.attempted}</td><td>${rate}</td><td><strong>${masteryLabel(m)}</strong></td><td><button class="btn btn-white" style="padding:3px 10px;font-size:0.78rem;" onclick="startChapterExam('${ch.replace(/'/g, "\\'")}')">練25題</button></td></tr>`;
+  }).join("");
+  const stats = loadStatsMap();
+  const due = bank.filter(q => (stats[q["ID"]] && stats[q["ID"]].wrong > 0) || markedIds.has(q["ID"]));
+  const blank = bank.filter(q => !q["章節"]).length;
+  el.innerHTML = `
+    <h2>🎓 教育學習中心 v8.2</h2>
+    <p style="color:var(--text-muted);font-size:0.9rem;">鐵律：無資料≠精熟；錯誤率必顯示分母；作答 &lt;5 次標「資料不足」不排名。</p>
+    <h3>章節精熟度（${Object.keys(map).length} 章節）</h3>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:0.9rem;">
+      <tr><th align="left">章節</th><th>題數</th><th>已作答題</th><th>錯誤率(錯/作答)</th><th>判讀</th><th></th></tr>${rows}
+    </table></div>
+    <h3>到期複習佇列（錯題＋標記）：${due.length} 題</h3>
+    <p>${due.slice(0, 30).map(q => escHtml(q["ID"])).join("、") || "目前無到期題"}</p>
+    <h3>考前公式速查</h3>
+    ${FORMULAS.map(f => `<div class="exp-card" style="margin-bottom:8px;"><strong>${f[0]}</strong><br>${f[1]}</div>`).join("")}
+    <h3>效能檢測與除錯</h3>
+    <div class="exp-card">
+      題庫：${bank.length} 題｜章節空白：${blank} 題｜標記中：${markedIds.size} 題｜自評：${Object.keys(selfEvals).length} 題<br>
+      頁面載入至此：${Math.round(performance.now() - __t0)} ms｜JS 錯誤：${__errLog.length ? escHtml(__errLog.join("；")) : "無"}<br>
+      後端：v8.2（mark/selfeval）｜GAS 連線：${gasState.connected ? "已連線" : "未連線"}
+    </div>`;
 }
 
 function renderWrongBook() {
