@@ -1517,7 +1517,7 @@ function checkInteractive() {
   const picked = session.answers[q["ID"]];
   if (!picked) { alert(isMultiSelectQuestion(q) ? "先選至少一個答案（複選可多選）" : "先選一個答案"); return; }
   const ans = String(q["正確答案"] || "").toUpperCase();
-  checkedIds[q["ID"]] = picked === ans;
+  checkedIds[q["ID"]] = picked === ans; srsUpdate(q["ID"], picked === ans); habitAdd(picked === ans ? 10 : 4);
   if (picked === ans) { streak++; bestStreak = Math.max(bestStreak, streak); } else { streak = 0; }
   renderCurrentQuestion();
 }
@@ -1756,7 +1756,7 @@ function renderLearn() {
     <p>${due.slice(0, 30).map(q => escHtml(q["ID"])).join("、") || "目前無到期題"}</p>
     <h3>考前公式速查</h3>
     ${FORMULAS.map(f => `<div class="exp-card" style="margin-bottom:8px;"><strong>${f[0]}</strong><br>${f[1]}</div>`).join("")}<h3>公式互動計算器（改數字即時算）</h3>${calcToolsHtml()}
-    ${v86PanelsHtml()}<h3>效能檢測與除錯</h3>
+    ${v87PanelsHtml()}${v86PanelsHtml()}<h3>效能檢測與除錯</h3>
     <div class="exp-card">
       題庫：${bank.length} 題｜章節空白：${blank} 題｜標記中：${markedIds.size} 題｜自評：${Object.keys(selfEvals).length} 題<br>
       頁面載入至此：${Math.round(performance.now() - __t0)} ms｜JS 錯誤：${__errLog.length ? escHtml(__errLog.join("；")) : "無"}<br>
@@ -1901,6 +1901,53 @@ function v86PanelsHtml() {
     <h3>每題作答時間（最慢 5 題）</h3><p>${times.length ? times.map(([id,t]) => id + " " + t + "秒").join("、") : "本次開啟後尚無計時資料"}</p>
     <h3>跨標準對照表</h3>
     ${XSTD.map(r => `<div class="exp-card" style="margin-bottom:6px;"><strong>${r[0]}</strong>｜${r[1]}｜${r[2]}</div>`).join("")}`;
+}
+
+
+// ===== v8.7 擷取2026學習app優點：Anki FSRS-lite到期排程/Duolingo streak+XP/Khan精熟門檻/Quizlet Learn補救 =====
+function srsState() { try { return JSON.parse(localStorage.getItem("hermes_srs_v1") || "{}"); } catch(e) { return {}; } }
+function srsUpdate(id, correct) {
+  const all = srsState(); const cur = all[id] || { h: 1, lapses: 0, reps: 0 };
+  cur.reps++;
+  if (correct) cur.h = Math.min(180, cur.h * 2.2); else { cur.h = Math.max(0.5, cur.h * 0.4); cur.lapses++; }
+  cur.due = Date.now() + cur.h * 86400000 * 0.19; // R=88% 時到期: t=-h*log2(0.88)
+  cur.last = Date.now(); all[id] = cur;
+  localStorage.setItem("hermes_srs_v1", JSON.stringify(all));
+}
+function dueList() {
+  const all = srsState(); const now = Date.now();
+  return bank.filter(q => all[q["ID"]] && all[q["ID"]].due <= now)
+    .sort((a,b) => all[a["ID"]].due - all[b["ID"]].due);
+}
+function startDueExam() {
+  const list = dueList().slice(0, 20);
+  if (!list.length) { alert("目前無到期複習題（答過的題會依遺忘曲線排程）"); return; }
+  session.list = list; session.idx = 0; session.answers = {}; session.submitted = false;
+  session.subjectLabel = "到期複習"; switchView("exam"); renderCurrentQuestion();
+}
+function habitState() { try { return JSON.parse(localStorage.getItem("hermes_habit_v1") || "{}"); } catch(e) { return {}; } }
+function habitAdd(xp) {
+  const h = habitState(); const today = new Date().toISOString().slice(0,10);
+  h.xp = (h.xp || 0) + xp;
+  if (h.lastDay !== today) {
+    const y = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    h.streak = (h.lastDay === y) ? (h.streak || 0) + 1 : 1;
+    h.lastDay = today; h.todayXp = 0;
+  }
+  h.todayXp = (h.todayXp || 0) + xp;
+  localStorage.setItem("hermes_habit_v1", JSON.stringify(h));
+  return h;
+}
+function v87PanelsHtml() {
+  const h = habitState(); const due = dueList();
+  const all = srsState(); const leech = Object.entries(all).filter(([,v]) => v.lapses >= 3);
+  const goal = 50, pct = Math.min(100, Math.round((h.todayXp || 0) / goal * 100));
+  return `<h3>學習習慣（Duolingo 式，獎勵行為不獎勵刷分）</h3>
+    <div class="exp-card">🔥 連續學習 ${h.streak || 0} 天｜總 XP ${h.xp || 0}｜今日 ${h.todayXp || 0}/${goal} XP
+    <div style="background:#e5e7eb;border-radius:8px;height:12px;margin-top:6px;"><div style="background:#059669;height:12px;border-radius:8px;width:${pct}%;"></div></div></div>
+    <h3>間隔重複到期佇列（Anki FSRS-lite，目標記憶率 88%）</h3>
+    <p>到期 ${due.length} 題｜已排程 ${Object.keys(all).length} 題｜Leech（答錯≥3次需改寫/拆解）${leech.length} 題${leech.length ? "：" + leech.slice(0,10).map(([id]) => id).join("、") : ""}</p>
+    <button class="btn btn-emerald" onclick="startDueExam()">📅 開始到期複習（最多20題）</button>`;
 }
 
 function renderWrongBook() {
