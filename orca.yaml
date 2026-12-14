@@ -1,0 +1,32 @@
+project:
+  name: "central-workspace"
+  default_branch: "main"
+
+# 強制所有啟動的 Agent 讀取單一事實來源與進度檔
+context:
+  shared_files:
+    - "AGENTS.md"
+    - "PROGRESS.md"
+  startup_prompt: |
+    執行任何任務前，必須先讀取 AGENTS.md 與 PROGRESS.md。
+    若遇到超過 2000 字的檔案或搜尋結果，先進行摘要壓縮再處理。
+    任務結束後，務必將最新進度更新回 PROGRESS.md 並儲存。
+
+# 多 Agent 角色與額度分流規則
+agents:
+  coordinator:
+    tool: "claude-code"
+    role: "架構規劃、任務拆解、最終 Diff 驗收（僅做決策，不直接寫大量樣板碼）"
+
+  heavy_worker:
+    tool: "antigravity"
+    role: "核心功能開發、複雜邏輯實作、跨檔案重構（優先使用 Pro 訂閱額度）"
+    fallback: "claude-code"
+
+  light_worker:
+    tool: "hermes-agent"
+    role: "文件整理、Markdown 筆記生成、長文壓縮、基礎資料查找（節省高階額度）"
+
+# Worktree 平行開發自動化
+worktree:
+  setup_script: "./scripts/sync-orca-worktree.sh"
