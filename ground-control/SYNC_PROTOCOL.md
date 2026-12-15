@@ -5,5 +5,12 @@
 2. **作業鎖定機制**：修改前於 `STATE.md` 的 `Active Lock` 填入識別碼與時間；寫入前先執行 `git pull --rebase`。
 3. **只增不改日誌**：`logs/` 嚴禁修改既有行數，一律從最末行往下新增。
 
-## 2. 單行日誌格式
-`- [YYYY-MM-DD HH:MM] [Agent名稱] [任務編號] 簡短執行結果與變更檔案清單`
+## 2. 標準交接輸出區塊（網頁版 AI 專用）
+```markdown
+<!-- GC-STATE-UPDATE -->
+- Active Lock: NONE
+- Last Sync: YYYY-MM-DD HH:MM by AgentName
+- Done: [TaskID] 簡短完成摘要
+- Log Line: - [YYYY-MM-DD HH:MM] [AgentName] [TaskID] 詳細紀錄
+- Next Action: 下一步給接手 AI 的具體指令
+<!-- /GC-STATE-UPDATE -->
