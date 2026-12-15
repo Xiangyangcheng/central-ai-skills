@@ -1,5 +1,7 @@
-# AGY Workspace Ground Control Rules
-1. **啟動強制讀取**：每次開啟對話或執行任務前，優先讀取 `ground-control/MISSION.md`、`ground-control/ROLES_AND_PERMISSIONS.md` 與 `ground-control/STATE.md`。
-2. **硬體防崩潰底線**：產出的任何網頁教材、互動工具或腳本，必須相容於手機/平板離線瀏覽器沙盒與 4GB RAM 低規筆電，採用單檔零依賴架構並避免記憶體洩漏。
-3. **角色權限遵守**：擔任「雲端架構師」，每次完成任務後，嚴格依照 `ground-control/SYNC_PROTOCOL.md` 格式，在回覆最末端附上可直接覆寫 `ground-control/STATE.md` 的 Markdown 區塊與 `logs/` 單行紀錄。
-4. **行動端視覺友善**：輸出結構保持扁平，優先使用短清單與單層表格。
+# Ground Control 全生態協作入口規範
+每次啟動對話或執行任務前，請依序讀取以下三份核心文件並嚴格遵守：
+1. `ground-control/MISSION.md`（全域目標與 4GB 筆電/手機防崩潰底線）
+2. `ground-control/ROLES_AND_PERMISSIONS.md`（Google 生態與本機生態之權限分工）
+3. `ground-control/STATE.md`（當前任務鎖定狀態與下一步交接指令）
+
+任務完成後，請依照 `ground-control/SYNC_PROTOCOL.md` 更新 `STATE.md`，或在回覆最末端附上標準 `<!-- GC-STATE-UPDATE -->` 交接區塊。
