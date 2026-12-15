@@ -1,16 +1,16 @@
 # PROGRESS SYNC & CONFLICT-FREE PROTOCOL
 
-## 1. 防衝突寫入鐵律
-1. **狀態與歷史分離**：`STATE.md` 僅保留當前進行中快照（60 行以內）；完成項移出並附加至 `logs/YYYY-MM.md` 末端。
-2. **作業鎖定機制**：修改前於 `STATE.md` 的 `Active Lock` 填入識別碼與時間；寫入前先執行 `git pull --rebase`。
-3. **只增不改日誌**：`logs/` 嚴禁修改既有行數，一律從最末行往下新增。
+## 1. 雙軌零衝突鐵律
+1. **寫入物理隔離**：雲端 AI 僅修改 `STATE.md`；本機 AI 僅附加寫入 `INBOX.md`，雙方絕不同時編輯同一檔案。
+2. **歷史只增不改**：所有完成動作同步寫入 `logs/YYYY-MM.md` 最末行，確保 Git 自動合併 100% 順暢。
+3. **開工只讀一次**：`MISSION.md` 與 `ROLES_AND_PERMISSIONS.md` 僅在工作階段啟動時讀取一次，節省 Token。
 
-## 2. 標準交接輸出區塊（網頁版 AI 專用）
+## 2. 雲端 PM 驗收後標準交接區塊
 ```markdown
 <!-- GC-STATE-UPDATE -->
-- Active Lock: NONE
-- Last Sync: YYYY-MM-DD HH:MM by AgentName
-- Done: [TaskID] 簡短完成摘要
-- Log Line: - [YYYY-MM-DD HH:MM] [AgentName] [TaskID] 詳細紀錄
-- Next Action: 下一步給接手 AI 的具體指令
+- Last Sync: YYYY-MM-DD HH:MM by Cloud-PM
+- Cleared Inbox: 已驗收之本機回報編號
+- Next Action: 下一階段派工指令
 <!-- /GC-STATE-UPDATE -->
+
+
