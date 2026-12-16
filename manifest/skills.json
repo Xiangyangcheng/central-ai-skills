@@ -25,7 +25,7 @@
   },
   {
     "name": "skill-dashboard",
-    "files": 3,
+    "files": 4,
     "description": "免費、MIT 授權、免 Key、無 Termux 依賴的 GitHub Pages 一頁式全生態專屬技能管理面板生成器。同步輸出 index.html、skill-dashboard.html 與 SKILL_INDEX.md，支援點擊技能",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skill-dashboard/SKILL.md",
     "category": "系統稽核",
@@ -898,6 +898,23 @@
     "health": "green"
   },
   {
+    "name": "skill-creator",
+    "files": 1,
+    "description": "跨 AI 生態通用標準技能建立器（對齊 tw-gemini-edu-modular-skill-builder 與安全掃描守則）。強制套用固定輸出範本、防虛構／防越界／防個資外洩錯誤清單，以及資訊不足時先詢問再執行的三道品質閘門。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/skill-creator/SKILL.md",
+    "category": "教育測驗",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
     "name": "spec-kit",
     "files": 1,
     "description": "規格驅動開發規範：先寫清楚功能規格、輸入輸出格式與驗收標準（PLAN.md），確認後才允許生成實作程式碼。",
@@ -1039,6 +1056,23 @@
     "description": "協調 Hermes、Gemini CLI 與 Claude Code 之間的記憶交接、任務分工編排，並在每次任務完成後執行自動調優與規則沉澱。",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/tri-agent-orchestrator/SKILL.md",
     "category": "程式開發",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "tw-gemini-edu-modular-skill-builder",
+    "files": 1,
+    "description": "免費、MIT 授權的 Document 2 Skill 繁體中文教育與法規模組化技能生成器。將 PDF 講義、環境法規、iPAS 淨零碳／IPMVP 考綱或學校考卷，轉化為具備「固定輸出範本」、「常見錯誤防呆清單」與「資訊不足先詢問再執行」",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/tw-gemini-edu-modular-skill-builder/SKILL.md",
+    "category": "搜尋檢索",
     "in_cloud": true,
     "in_local": true,
     "shared_agents": [
