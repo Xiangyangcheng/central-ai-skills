@@ -2,10 +2,10 @@
 """
 Ground Control 3.0 Unified Cross-Platform Engine (gc_engine.py)
 - Zero Termux / Bash dependency; pure Python 3 standard library (Windows / macOS / Linux).
-- Supports GitHub Pages Dual-Sync Dashboard (index.html + skill-dashboard.html), Dual-Brain Workflow,
-  Three-Color Risk Gates ([GREEN]/[YELLOW]/[RED-WAIT-GM]), Hindsight LESSONS_LEARNED, Archify,
-  Maker/Checker Gate 00-07, Handoff Boxes, and Weekly Memory Audit:
-  - check                                         : Strict READ-ONLY Checker mode outputting JSON verdict (PASS / GXX-NNN).
+- Subcommands:
+  - skill-sanitize [--scan | --execute]           : Two-stage security/duplicate/paid/missing-doc audit & GM-approved archive cleanup.
+  - switch-key <paid|free|status>                 : Zero-latency API key mode switch with masked output.
+  - check                                         : Strict READ-ONLY Checker mode outputting JSON verdict (PASS / FAIL / BLOCKED).
   - mem-audit                                     : Read-only weekly memory health audit (Keep / Merge / Archive) + [RED-WAIT-GM] flag.
   - audit                                         : Full integrity audit + Auto-Heal + Git status inspection.
   - handoff                                       : Scan docs/handoffs/{01-inbox,02-outbox} *.md first-line STATUS tags.
@@ -21,6 +21,7 @@ import argparse
 import ast
 import json
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -40,6 +41,11 @@ HANDOFF_DIR = REPO_DIR / "docs" / "handoffs"
 HANDOFF_INBOX_DIR = HANDOFF_DIR / "01-inbox"
 HANDOFF_OUTBOX_DIR = HANDOFF_DIR / "02-outbox"
 LESSONS_FILE = GC_DIR / "LESSONS_LEARNED.md"
+ENV_FILE = REPO_DIR / ".env"
+ENV_EXAMPLE_FILE = REPO_DIR / ".env.example"
+GITIGNORE_FILE = REPO_DIR / ".gitignore"
+SANITIZE_REPORT_FILE = HANDOFF_OUTBOX_DIR / "SKILL_SANITIZE_REPORT.md"
+SANITIZE_PLAN_FILE = GC_DIR / "sanitize_plan.json"
 
 REQUIRED_DIRS = [
     GC_DIR / "logs",
@@ -52,6 +58,8 @@ REQUIRED_DIRS = [
 ]
 
 REQUIRED_FILES = [
+    REPO_DIR / ".gitignore",
+    REPO_DIR / ".env.example",
     REPO_DIR / "index.html",
     GC_DIR / "data-map.md",
     GC_DIR / "MISSION.md",
@@ -81,6 +89,40 @@ VALID_HANDOFF_STATUSES = {
     "STATUS: WAIT-GM": "WAIT-GM",
 }
 
+REQUIRED_GITIGNORE_RULES = [".env", ".env.local", "*.key"]
+
+KNOWN_STRUCTURAL_DIRS = {
+    "data",
+    "manifest",
+    "memory",
+    "rules",
+    "sources",
+    "docs",
+    "workflows",
+    "assets",
+    "templates",
+    "schema",
+    "batches",
+}
+
+EXCLUDED_SCAN_DIRS = {
+    "ground-control",
+    "_archive",
+    "logs",
+    "scripts",
+    "node_modules",
+    "__pycache__",
+    ".git",
+    ".antigravity",
+    ".github",
+}
+
+DEFAULT_ENV_TEMPLATE = """GEMINI_KEY_MODE=paid
+GEMINI_API_KEY=請填入目前啟用的金鑰
+GEMINI_API_KEY_PAID=請填入綁定計費帳戶的付費專案金鑰
+GEMINI_API_KEY_FREE=請填入未綁定任何計費帳戶的純免費專案金鑰
+"""
+
 # Only forbids actual external asset loading tags/directives; permits plain-text raw.githubusercontent.com clipboard strings
 EXTERNAL_ASSET_RE = re.compile(
     r"<script[^>]+src\s*=\s*[\"']?https?://"
@@ -100,34 +142,78 @@ LEAKED_PATH_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Real Google/Gemini/OpenAI/GitHub secret patterns
+REAL_API_KEY_RE = re.compile(r"AIza[0-9A-Za-z\-_]{20,}")
+OTHER_SECRET_RE = re.compile(r"\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{15,})\b")
+
+# Security hazard rules for skill-sanitize (A)
+SECURITY_PATTERNS: List[Tuple[str, str, re.Pattern[str]]] = [
+    ("DESTRUCTIVE_RM", "高危破壞指令 rm -rf", re.compile(r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f|\brm\s+-[a-zA-Z]*f[a-zA-Z]*r")),
+    ("DESTRUCTIVE_WIN", "高危破壞指令 format / del /f /s", re.compile(r"\bdel\s+/[fqsa\s]*/s|\bformat\s+[A-Za-z]:|\bmkfs\.|\bdd\s+if=", re.IGNORECASE)),
+    ("DYNAMIC_EXEC", "動態執行風險 eval()/exec()/curl|bash", re.compile(r"\beval\s*\(|\bexec\s*\(|curl\s+[^|\n]+\|\s*(?:ba)?sh|wget\s+[^|\n]+\|\s*(?:ba)?sh|Invoke-Expression", re.IGNORECASE)),
+    ("PLAINTEXT_KEY", "疑似明文金鑰外洩", re.compile(r"AIza[0-9A-Za-z\-_]{20,}|\bsk-[A-Za-z0-9]{20,}\b|\bghp_[A-Za-z0-9]{20,}\b")),
+    ("EXT_EXFIL", "外部資料 POST 傳送端點（需核對授權）", re.compile(r"curl\s+[^\n]*(?:-X\s*POST|--data|-d\s)|requests\.post\s*\(|https?://api\.openai\.com", re.IGNORECASE)),
+]
+
+# True paid dependency rules for skill-sanitize (C) - excludes bare "pro" false positives
+PAID_DEPENDENCY_RE = re.compile(
+    r"requires\s+an?\s+active\s+copilot\s+plus"
+    r"|license:\s*copilot\s+plus"
+    r"|paid\s+per\s+image"
+    r"|paid\s+subscription\s+required"
+    r"|billing\s+account\s+required"
+    r"|https?://api\.openai\.com"
+    r"|l4\s+gpu"
+    r"|強制付費|付費訂閱|商用訂閱",
+    re.IGNORECASE,
+)
+
+FREE_ALTERNATIVE_MAP: Dict[str, Tuple[str, str]] = {
+    "copilot-youtube-transcript": (
+        "保留既有機制 `youtube-agent-builder`（或純開源免 Key `yt-dlp` / `youtube-transcript-api`）",
+        "已有免費開源替代，建議歸檔淘汰付費 Copilot Plus 技能",
+    ),
+    "copilot-fetch-x": (
+        "改以免費公開 oEmbed / FxTwitter JSON API + 純 Python `urllib`（免 Key、MIT 授權）",
+        "建議建立免費替代 `free-web-fetch` 並歸檔淘汰付費 Copilot Plus 技能",
+    ),
+    "generate-image": (
+        "優先改用倉庫既有 `skills/gemini-native-draw`（Gemini 免費層）或 `archify`（零依賴 HTML+SVG 圖表）",
+        "可移除 OpenAI 付費路徑，改保留免費 Gemini 路徑或整合至 `gemini-native-draw`",
+    ),
+}
+
 TS_LINE_RE = re.compile(r"^-\s*\[(20\d{2}-\d{2}-\d{2})(?:\s+\d{2}:\d{2})?\]\s*(.*)$")
 
-DEFAULT_POINTER = """# Ground Control 3.0 全生態治理、雙腦洞分工與 GitHub Pages 面板規範
-每次啟動對話或執行任務時，請嚴格遵守 **母資料夾隔離原則**、**雙腦洞額度分工**、**Hindsight 避坑記憶層**、**紅黃綠三色風險閘門** 與 **Maker / Checker Gate 00–07**：
+DEFAULT_POINTER = """# Ground Control 3.0 全生態治理、雙 Key 熔斷、技能清查與 GitHub Pages 面板規範
+每次啟動對話或執行任務時，請嚴格遵守 **母資料夾隔離原則**、**雙腦洞額度分工**、**90% 預警 / 95% 切換 `switch-key free`**、**Hindsight 避坑記憶層**、**紅黃綠三色風險閘門**、**兩階段技能清查 (`skill-sanitize`)** 與 **Maker / Checker Gate 00–07**：
 
 ## 1. 完整啟動讀取順序（強制）
 1. `ground-control/data-map.md`（唯一資料地圖與母資料夾隔離邊界）
 2. `ground-control/MISSION.md`（SSOT 目標、無 Termux 依賴與 4GB RAM 筆電防崩潰底線）
 3. `ground-control/LESSONS_LEARNED.md`（長期避坑與反思記憶庫：環境事實、歷史教訓與強制護欄）
-4. `ground-control/DUAL_BRAIN_WORKFLOW.md`（雙腦洞額度節流：AGY 發包 → 網頁版 Gemini 解題 → 回 AGY 精準施工）
+4. `ground-control/DUAL_BRAIN_WORKFLOW.md`（雙腦洞額度節流與 90% 預警 / 95% `switch-key free` 零延遲切換）
 5. `ground-control/ROLES_AND_PERMISSIONS.md` 與 `ground-control/GATE_PROTOCOL.md`（三色風險閘門、雙軌隔離與 Gate 00–07）
 6. `ground-control/STATE.md`（雲端派工看板）與 `ground-control/INBOX.md`（本地回報收件匣）
 7. `ground-control/SKILL_INDEX.md`（全生態唯讀技能總表；對應 GitHub Pages 首頁 `index.html` 與離線面板 `skill-dashboard.html`，點擊技能名稱即可一鍵複製雲端 AI 喚起指令）
 
-## 2. 紅・黃・綠三色風險分級閘門與記憶維護鐵律
-- **🟢 綠燈 (`[GREEN]`)**：例行盤點、查詢、只讀健檢（`check` / `mem-audit` / `handoff`）→ AGY 直接自主處理。
-- **🟡 黃燈 (`[YELLOW]`)**：新增技能、調整分類、合併重複記憶提案 → AGY 產出整理清單並提醒 GM 判斷。
-- **🔴 紅燈 (`[RED-WAIT-GM]` / `[WAIT-GM]`)**：覆寫核心規範、淘汰／歸檔舊記憶、對外發送通知 → **強制暫停**，等 GM 執行 `python ground-control/gc_engine.py approve [TaskID]` 點頭核准後才可執行。
-- **記憶維護「先健檢、後確認、再更新」**：嚴禁自動刪除或覆寫記憶檔；定期透過 `mem-audit` 唯讀盤點，發現過期或重複項時掛上 `[RED-WAIT-GM]` 等待 GM 點頭。
-- **權責分離、隱私保護與強制交接**：Maker（本地 AGY）嚴禁自簽 `PASS`；公開頁面 `index.html` 與 `skill-dashboard.html` 必須遮罩本機帳號路徑（顯示為 `~/...`）且禁載外部 CDN；每次完工須於 `docs/handoffs/02-outbox/` 產出首行帶 `STATUS: DONE` / `STATUS: STOP` / `STATUS: WAIT-GM` 之交接單。
+## 2. 額度守衛、三色閘門與兩階段技能清查鐵律
+- **90% 預警 / 95% 強制切換免費 Key**：額度達 90% 告警；達 95% 立即執行 `python ground-control/gc_engine.py switch-key free`（查狀態用 `switch-key status`，全程遮罩不印明文）。
+- **金鑰防外洩紅線 (`G00-SEC-001`)**：`.gitignore` 必須排除 `.env`、`.env.local`、`*.key`，嚴禁於工作樹寫入明文 `AIza` 金鑰；違規即由 Checker 裁決 `BLOCKED`。
+- **兩階段技能清查 (`skill-sanitize`)**：
+  1. 先執行 `python ground-control/gc_engine.py skill-sanitize --scan`（唯讀盤點資安／重複／付費／無說明檔，產出 `docs/handoffs/02-outbox/SKILL_SANITIZE_REPORT.md` 並於 `STATE.md` 掛 `[RED-WAIT-GM] [SANITIZE-CLEANUP]`）。
+  2. 嚴禁未核准刪除！待 GM 審閱並執行 `python ground-control/gc_engine.py approve SANITIZE-CLEANUP` 轉為 `[APPROVED]` 後，方可執行 `python ground-control/gc_engine.py skill-sanitize --execute`（一律先完整移至 `_archive/YYYY-MM-DD_sanitize/` 確保可還原，並自動更新白名單與雙頁面板）。
+- **🟢 `[GREEN]`** 自主處理 ｜ **🟡 `[YELLOW]`** 整理提醒 GM ｜ **🔴 `[RED-WAIT-GM]` / `[WAIT-GM]`** 強制暫停待 `approve`。
+- **權責分離、隱私保護與強制交接**：Maker 嚴禁自簽 `PASS`；公開頁面 `index.html` 與 `skill-dashboard.html` 必須遮罩本機帳號路徑（`~/...`）且禁載外部 CDN；每次完工須於 `docs/handoffs/02-outbox/` 產出首行帶 `STATUS: DONE` / `STATUS: STOP` / `STATUS: WAIT-GM` 之交接單。
 
 ## 3. 完工全自動一條龍（雙頁面板刷新 ＋ 唯讀審查 ＋ 記憶健檢 ＋ 推送上雲）
-1. `python skill-dashboard/scripts/build_dashboard.py`（唯讀同步產出 `index.html`、`skill-dashboard.html` 與 `ground-control/SKILL_INDEX.md`）
-2. `python ground-control/gc_engine.py check`（Checker 唯讀監工審查，確認無外載資源、無帳號路徑外洩且 JSON `PASS`）
-3. `python ground-control/gc_engine.py mem-audit`（每週記憶健檢，嚴守只檢查不自動刪除）
-4. `python ground-control/gc_engine.py audit`（全面體檢與自動除錯）
-5. `python ground-control/gc_engine.py handoff`（掃描 `docs/handoffs/01-inbox` 與 `02-outbox` 首行狀態）
-6. `python ground-control/gc_engine.py inbox "AGY-Maker" "<任務編號>" "<自檢與 Checker PASS 摘要>"`（寫入收件匣、歸檔月誌並推送 `origin main`，嚴禁 `git push --force`）
+1. `python skill-dashboard/scripts/build_dashboard.py`
+2. `python ground-control/gc_engine.py switch-key status`
+3. `python ground-control/gc_engine.py check`
+4. `python ground-control/gc_engine.py mem-audit`
+5. `python ground-control/gc_engine.py audit`
+6. `python ground-control/gc_engine.py handoff`
+7. `python ground-control/gc_engine.py inbox "AGY-Maker" "<任務編號>" "<自檢與 Checker PASS 摘要>"`
 """
 
 DEFAULT_STATE = """# CURRENT GROUND STATE
@@ -212,6 +298,632 @@ def check_python_ast_readonly(py_path: Path) -> Tuple[bool, str]:
         return False, str(exc)
 
 
+def mask_path_display(path: Path) -> str:
+    """Mask local home directory / username for safe display in reports."""
+    home = Path.home()
+    try:
+        return "~/" + path.resolve().relative_to(home.resolve()).as_posix()
+    except Exception:
+        pass
+    try:
+        return path.resolve().relative_to(REPO_DIR.resolve()).as_posix()
+    except Exception:
+        return LEAKED_PATH_RE.sub("~", path.as_posix())
+
+
+def mask_api_key(val: str) -> str:
+    """Strictly mask API key to first 6 and last 4 chars; never print full plaintext."""
+    v = val.strip().strip("\"'")
+    if not v or v.startswith("請填入"):
+        return "(尚未設定／範本佔位)"
+    if len(v) <= 10:
+        return "******(過短已遮罩)"
+    return f"{v[:6]}...{v[-4:]}"
+
+
+def parse_env_file(path: Path) -> Tuple[List[str], Dict[str, str]]:
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    data: Dict[str, str] = {}
+    for ln in lines:
+        s = ln.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        data[k.strip()] = v.strip()
+    return lines, data
+
+
+def write_env_updates(path: Path, updates: Dict[str, str]) -> None:
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else []
+    remaining = dict(updates)
+    new_lines: List[str] = []
+    for ln in lines:
+        s = ln.strip()
+        if s and not s.startswith("#") and "=" in s:
+            k = s.split("=", 1)[0].strip()
+            if k in remaining:
+                new_lines.append(f"{k}={remaining.pop(k)}")
+                continue
+        new_lines.append(ln)
+    for k, v in remaining.items():
+        new_lines.append(f"{k}={v}")
+    path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+
+
+def cmd_switch_key(mode: str) -> int:
+    """Zero-latency switch between paid and free Gemini API keys in local .env (never prints plaintext)."""
+    if not ENV_FILE.exists():
+        if ENV_EXAMPLE_FILE.exists():
+            ENV_FILE.write_text(ENV_EXAMPLE_FILE.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+            print("ℹ️ 偵測到本機尚無 .env，已自動從 .env.example 初始化（此檔案受 .gitignore 保護不推上雲）。")
+        else:
+            ENV_FILE.write_text(DEFAULT_ENV_TEMPLATE, encoding="utf-8")
+            print("ℹ️ 偵測到本機尚無 .env，已建立預設範本。")
+
+    _, env_data = parse_env_file(ENV_FILE)
+    current_mode = env_data.get("GEMINI_KEY_MODE", "unknown")
+    active_key = env_data.get("GEMINI_API_KEY", "")
+    paid_key = env_data.get("GEMINI_API_KEY_PAID", "")
+    free_key = env_data.get("GEMINI_API_KEY_FREE", "")
+
+    if mode == "status":
+        print("=== Ground Control 雙 API Key 狀態 (MASKED) ===")
+        print(f"  - 目前模式 (GEMINI_KEY_MODE)      : {current_mode}")
+        print(f"  - 啟用金鑰 (GEMINI_API_KEY)       : {mask_api_key(active_key)}")
+        print(f"  - 付費備源 (GEMINI_API_KEY_PAID)  : {mask_api_key(paid_key)}")
+        print(f"  - 免費備源 (GEMINI_API_KEY_FREE)  : {mask_api_key(free_key)}")
+        return 0
+
+    if mode == "free":
+        if not free_key:
+            print("❌ .env 中缺少 GEMINI_API_KEY_FREE 欄位，請先填入純免費專案金鑰。")
+            return 1
+        write_env_updates(ENV_FILE, {"GEMINI_KEY_MODE": "free", "GEMINI_API_KEY": free_key})
+        print(f"🟢 已零延遲切換至 [FREE] 純免費金鑰模式 | 識別碼：{mask_api_key(free_key)}")
+        return 0
+
+    if mode == "paid":
+        if not paid_key:
+            print("❌ .env 中缺少 GEMINI_API_KEY_PAID 欄位，請先填入計費專案金鑰。")
+            return 1
+        write_env_updates(ENV_FILE, {"GEMINI_KEY_MODE": "paid", "GEMINI_API_KEY": paid_key})
+        print(f"🔵 已零延遲切換至 [PAID] 計費金鑰模式 | 識別碼：{mask_api_key(paid_key)}")
+        return 0
+
+    print(f"❌ 不支援的模式：{mode}（僅支援 paid / free / status）")
+    return 1
+
+
+def flag_task_in_state(task_tag: str, task_line: str) -> bool:
+    """Idempotently insert a [RED-WAIT-GM] task into STATE.md under In-Progress."""
+    state_path = GC_DIR / "STATE.md"
+    if not state_path.exists():
+        state_path.write_text(DEFAULT_STATE, encoding="utf-8")
+
+    lines = state_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for ln in lines:
+        if task_tag in ln and ("[RED-WAIT-GM]" in ln or "[WAIT-GM]" in ln):
+            return False
+
+    inserted = False
+    new_lines: List[str] = []
+    for ln in lines:
+        new_lines.append(ln)
+        if not inserted and "進行中任務" in ln and ln.strip().startswith("##"):
+            new_lines.append(task_line)
+            inserted = True
+
+    if not inserted:
+        new_lines.append("")
+        new_lines.append("## 🎯 進行中任務 (In-Progress)")
+        new_lines.append(task_line)
+
+    state_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    return True
+
+
+def collect_all_skill_entries() -> List[Dict[str, object]]:
+    """Read-only inventory of repo and local skill directories for skill-sanitize."""
+    home = Path.home()
+    roots: List[Tuple[str, Path, bool, bool]] = [
+        ("雲端倉庫 (Central)", REPO_DIR, True, True),
+    ]
+    if (REPO_DIR / "skills").is_dir():
+        roots.append(("雲端倉庫 (Central/skills)", REPO_DIR / "skills", True, False))
+    roots.extend(
+        [
+            ("本機技能 (Gemini)", home / ".gemini" / "skills", False, False),
+            ("本機技能 (Claude)", home / ".claude" / "skills", False, False),
+            ("本機技能 (Codex)", home / ".codex" / "skills", False, False),
+            ("本機技能 (Muse)", home / ".muse" / "skills", False, False),
+            ("本機技能 (Agents)", home / ".agents" / "skills", False, False),
+            ("本機技能 (Antigravity)", home / ".antigravity" / "skills", False, False),
+        ]
+    )
+
+    items: List[Dict[str, object]] = []
+    for origin, root_path, in_repo, is_repo_root in roots:
+        if not root_path.exists() or not root_path.is_dir():
+            continue
+        try:
+            subdirs = sorted(root_path.iterdir(), key=lambda p: p.name.lower())
+        except OSError:
+            continue
+
+        for sub in subdirs:
+            if not sub.is_dir() or sub.name.startswith(".") or sub.name in EXCLUDED_SCAN_DIRS:
+                continue
+            if is_repo_root and sub.name == "skills":
+                continue
+
+            skill_md = sub / "SKILL.md"
+            readme_md = sub / "README.md"
+            doc_file = skill_md if skill_md.exists() else (readme_md if readme_md.exists() else None)
+            doc_text = ""
+            if doc_file:
+                try:
+                    doc_text = doc_file.read_text(encoding="utf-8", errors="ignore")
+                except OSError:
+                    doc_text = ""
+
+            # Count contained files (non-recursive + recursive)
+            try:
+                all_files = [f for f in sub.rglob("*") if f.is_file()]
+            except OSError:
+                all_files = []
+
+            rel_repo_path = ""
+            if in_repo:
+                try:
+                    rel_repo_path = sub.resolve().relative_to(REPO_DIR.resolve()).as_posix()
+                except Exception:
+                    rel_repo_path = sub.name
+
+            items.append(
+                {
+                    "name": sub.name,
+                    "norm_key": sub.name.lower().replace("-", "").replace("_", ""),
+                    "origin": origin,
+                    "in_repo": in_repo,
+                    "is_repo_root": is_repo_root,
+                    "abs_path": sub,
+                    "display_path": rel_repo_path if in_repo else mask_path_display(sub),
+                    "rel_repo_path": rel_repo_path,
+                    "has_doc": bool(doc_file and doc_text.strip()),
+                    "doc_len": len(doc_text.strip()),
+                    "doc_text": doc_text,
+                    "file_count": len(all_files),
+                    "files": all_files,
+                }
+            )
+    return items
+
+
+def cmd_skill_sanitize(execute_mode: bool) -> int:
+    """Two-stage Skill Sanitize Engine: --scan (read-only) & --execute (GM-approved archival)."""
+    if execute_mode:
+        return _skill_sanitize_execute()
+    return _skill_sanitize_scan()
+
+
+def _skill_sanitize_scan() -> int:
+    print("=== Ground Control 技能資安／重複／收費／無說明檔唯讀清查 (skill-sanitize --scan) ===")
+    entries = collect_all_skill_entries()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    # (A) Security hazards scan across SKILL.md + scripts
+    security_findings: List[Dict[str, str]] = []
+    script_exts = {".md", ".py", ".sh", ".bash", ".js", ".ts", ".ps1", ".cmd", ".bat"}
+    for ent in entries:
+        hits: List[str] = []
+        for fpath in ent["files"]:
+            if fpath.suffix.lower() not in script_exts:
+                continue
+            try:
+                if fpath.stat().st_size > 1_000_000:
+                    continue
+                txt = fpath.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for code, label, pat in SECURITY_PATTERNS:
+                if pat.search(txt):
+                    hits.append(f"{code}({label} @ {fpath.name})")
+        if hits:
+            unique_hits = sorted(set(hits))
+            security_findings.append(
+                {
+                    "name": str(ent["name"]),
+                    "path": str(ent["display_path"]),
+                    "in_repo": "是" if ent["in_repo"] else "本機",
+                    "risks": "；".join(unique_hits[:4]),
+                    "action": "人工複核腳本安全性（確認非破壞性或移入 _archive/）",
+                }
+            )
+
+    # (B) Duplicate skill groups (normalized name & stem similarity)
+    groups: Dict[str, List[Dict[str, object]]] = {}
+    for ent in entries:
+        groups.setdefault(str(ent["norm_key"]), []).append(ent)
+
+    dup_findings: List[Dict[str, str]] = []
+    archive_candidates: List[Dict[str, str]] = []
+
+    for norm_key, grp in sorted(groups.items()):
+        if len(grp) < 2:
+            continue
+        # Pick primary: prefer in_repo + has_doc + longest doc_text
+        ranked = sorted(
+            grp,
+            key=lambda e: (1 if e["in_repo"] else 0, 1 if e["has_doc"] else 0, int(e["doc_len"])),
+            reverse=True,
+        )
+        primary = ranked[0]
+        for dup in ranked[1:]:
+            if dup["in_repo"]:
+                suggestion = f"建議合併淘汰（歸檔至 `_archive/`，保留主技能 `{primary['display_path']}`）"
+                archive_candidates.append(
+                    {
+                        "rel_repo_path": str(dup["rel_repo_path"]),
+                        "name": str(dup["name"]),
+                        "reason": f"重複技能（主版本為 {primary['display_path']}）",
+                    }
+                )
+            else:
+                suggestion = f"本機重複副本（保留 `{primary['display_path']}`；屬外部目錄僅提醒人工確認，不自動刪）"
+            dup_findings.append(
+                {
+                    "group": norm_key,
+                    "primary": f"{primary['display_path']} ({primary['origin']})",
+                    "duplicate": f"{dup['display_path']} ({dup['origin']})",
+                    "suggestion": suggestion,
+                }
+            )
+
+    # (C) Paid / commercial API skills (excluding false-positive bare "pro")
+    paid_findings: List[Dict[str, str]] = []
+    free_alt_create: List[Dict[str, str]] = []
+    for ent in entries:
+        doc_text = str(ent["doc_text"])
+        if not doc_text:
+            continue
+        m = PAID_DEPENDENCY_RE.search(doc_text)
+        if not m:
+            continue
+        name = str(ent["name"])
+        alt_desc, action = FREE_ALTERNATIVE_MAP.get(
+            name,
+            ("尚無內建免費替代，建議改寫為純 Python 標準庫＋免費層或淘汰", "建議歸檔淘汰（若確認無免費替代）"),
+        )
+        paid_findings.append(
+            {
+                "name": name,
+                "path": str(ent["display_path"]),
+                "evidence": m.group(0),
+                "alternative": alt_desc,
+                "action": action,
+            }
+        )
+        if ent["in_repo"] and name in {"copilot-youtube-transcript", "copilot-fetch-x"}:
+            archive_candidates.append(
+                {
+                    "rel_repo_path": str(ent["rel_repo_path"]),
+                    "name": name,
+                    "reason": f"強制付費授權（{m.group(0)}）；替代方案：{alt_desc}",
+                }
+            )
+            if name == "copilot-fetch-x":
+                free_alt_create.append(
+                    {
+                        "rel_repo_path": "skills/free-web-fetch/SKILL.md",
+                        "replaces": "skills/copilot-fetch-x",
+                        "description": "免費、MIT 授權、免 Key 的公開網頁與社群貼文（oEmbed / 公開 JSON）純 Python 讀取技能，取代付費 Copilot Plus。",
+                    }
+                )
+
+    # (D) Missing documentation skills vs known structural architecture dirs
+    structural_whitelist: List[str] = []
+    missing_doc_findings: List[Dict[str, str]] = []
+    for ent in entries:
+        if ent["has_doc"]:
+            continue
+        name = str(ent["name"])
+        if ent["is_repo_root"] and name in KNOWN_STRUCTURAL_DIRS:
+            structural_whitelist.append(name)
+            missing_doc_findings.append(
+                {
+                    "name": name,
+                    "path": str(ent["display_path"]),
+                    "files": str(ent["file_count"]),
+                    "kind": "已知架構子目錄",
+                    "action": "加入 `build_dashboard.py` 排除白名單（保留目錄，不刪除）",
+                }
+            )
+        else:
+            missing_doc_findings.append(
+                {
+                    "name": name,
+                    "path": str(ent["display_path"]),
+                    "files": str(ent["file_count"]),
+                    "kind": "無說明檔空殼目錄",
+                    "action": "建議歸檔刪除至 `_archive/`（可隨時還原）" if ent["in_repo"] else "本機缺說明檔，建議人工補齊或移除",
+                }
+            )
+            if ent["in_repo"]:
+                archive_candidates.append(
+                    {
+                        "rel_repo_path": str(ent["rel_repo_path"]),
+                        "name": name,
+                        "reason": f"無 SKILL.md / README.md 空殼目錄（檔數={ent['file_count']}）",
+                    }
+                )
+
+    # Deduplicate archive candidates by rel_repo_path
+    dedup_archive: List[Dict[str, str]] = []
+    seen_arch: set[str] = set()
+    for item in archive_candidates:
+        rp = item["rel_repo_path"]
+        if rp and rp not in seen_arch:
+            seen_arch.add(rp)
+            dedup_archive.append(item)
+
+    # Build Markdown Report (first line MUST be STATUS: WAIT-GM)
+    lines: List[str] = [
+        "STATUS: WAIT-GM",
+        "",
+        "# 🛡️ 全倉庫技能資安、重複、收費與無說明檔清查報告 (`SKILL_SANITIZE_REPORT`)",
+        f"- **清查時間**：{now_str}",
+        f"- **掃描總數**：{len(entries)} 個技能／目錄（全程唯讀，未刪除任何檔案）",
+        f"- **清查統計**：資安提醒 {len(security_findings)} ｜ 重複項 {len(dup_findings)} ｜ 付費項 {len(paid_findings)} ｜ 無說明檔 {len(missing_doc_findings)}",
+        "",
+        "## (A) 資訊安全漏洞與高危評估",
+    ]
+    if not security_findings:
+        lines.append("- ✅ 未檢出高危破壞指令、動態執行或明文金鑰外洩。")
+    else:
+        lines.extend(["| 技能名稱 | 位置 | 歸屬 | 偵測風險特徵 | 處理建議 |", "| :--- | :--- | :--- | :--- | :--- |"])
+        for f in security_findings:
+            lines.append(f"| `{f['name']}` | `{f['path']}` | {f['in_repo']} | {f['risks']} | {f['action']} |")
+
+    lines.extend(["", "## (B) 疑似重複技能組別"])
+    if not dup_findings:
+        lines.append("- ✅ 未發現重複技能。")
+    else:
+        lines.extend(["| 重複群組 | 建議保留主技能 | 疑似重複副本 | 處理建議 |", "| :--- | :--- | :--- | :--- |"])
+        for f in dup_findings:
+            lines.append(f"| `{f['group']}` | `{f['primary']}` | `{f['duplicate']}` | {f['suggestion']} |")
+
+    lines.extend(["", "## (C) 真正收費／強制付費 API 技能與免費安全替代方案"])
+    if not paid_findings:
+        lines.append("- ✅ 未發現強制付費技能（已排除英文單字含 `pro` 等純說明文字誤判）。")
+    else:
+        lines.extend(["| 技能名稱 | 位置 | 付費依據 | 免費開源安全替代方案 | 處理建議 |", "| :--- | :--- | :--- | :--- | :--- |"])
+        for f in paid_findings:
+            lines.append(f"| `{f['name']}` | `{f['path']}` | `{f['evidence']}` | {f['alternative']} | {f['action']} |")
+
+    lines.extend(["", "## (D) 無說明檔目錄分類（架構白名單 vs 空殼淘汰）"])
+    if not missing_doc_findings:
+        lines.append("- ✅ 所有技能目錄均含完整說明檔。")
+    else:
+        lines.extend(["| 目錄名稱 | 位置 | 內含檔數 | 類型判定 | 處理建議 |", "| :--- | :--- | :--- | :--- | :--- |"])
+        for f in missing_doc_findings:
+            lines.append(f"| `{f['name']}` | `{f['path']}` | {f['files']} | {f['kind']} | {f['action']} |")
+
+    lines.extend(
+        [
+            "",
+            "## 📦 待 GM 核准之 `--execute` 執行清單（紅燈閘門保護）",
+            f"- **預計加入 `build_dashboard.py` 白名單（保留不刪）**：`{', '.join(sorted(set(structural_whitelist))) or '無'}`",
+            f"- **預計建立免費替代技能**：`{', '.join(a['rel_repo_path'] for a in free_alt_create) or '無'}`",
+            f"- **預計移動備份至 `_archive/YYYY-MM-DD_sanitize/`（共 {len(dedup_archive)} 項）**：",
+        ]
+    )
+    if not dedup_archive:
+        lines.append("  - （無須歸檔項目）")
+    else:
+        for item in dedup_archive:
+            lines.append(f"  - `{item['rel_repo_path']}`：{item['reason']}")
+
+    lines.extend(
+        [
+            "",
+            "## 🚦 GM 核准與執行指令",
+            "1. 審閱無誤後核准放行：`python ground-control/gc_engine.py approve SANITIZE-CLEANUP`",
+            "2. 執行可還原歸檔與重建面板：`python ground-control/gc_engine.py skill-sanitize --execute`",
+        ]
+    )
+
+    SANITIZE_REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SANITIZE_REPORT_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    plan_payload = {
+        "generated_at": now_str,
+        "whitelist_dirs": sorted(set(structural_whitelist)),
+        "archive_targets": dedup_archive,
+        "free_alternatives": free_alt_create,
+    }
+    SANITIZE_PLAN_FILE.write_text(json.dumps(plan_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    wl_str = ",".join(sorted(set(structural_whitelist))) or "無"
+    arch_str = ",".join(a["rel_repo_path"] for a in dedup_archive) or "無"
+    state_task = (
+        f"- [ ] **[SANITIZE-CLEANUP] [RED-WAIT-GM] 核准技能清查歸檔計畫"
+        f"（白名單保留：{wl_str}｜預計移至 _archive/：{arch_str}）** "
+        f"| 負責人: `GM` | 狀態: 請審閱 docs/handoffs/02-outbox/SKILL_SANITIZE_REPORT.md 後執行 approve SANITIZE-CLEANUP"
+    )
+    added = flag_task_in_state("[SANITIZE-CLEANUP]", state_task)
+
+    print(f"📄 已產出清查報告：{SANITIZE_REPORT_FILE.relative_to(REPO_DIR)}（首行 STATUS: WAIT-GM）")
+    print(f"🧾 已產出核准計畫：{SANITIZE_PLAN_FILE.relative_to(REPO_DIR)}")
+    print(
+        f"📊 統計：資安提醒={len(security_findings)} | 重複={len(dup_findings)} | "
+        f"真付費={len(paid_findings)} | 無說明檔={len(missing_doc_findings)} | "
+        f"待歸檔={len(dedup_archive)} | 白名單={len(set(structural_whitelist))}"
+    )
+    if added:
+        print("🚨 已於 ground-control/STATE.md 掛上 [RED-WAIT-GM] [SANITIZE-CLEANUP] 任務，等待 GM 核准。")
+    else:
+        print("ℹ️ ground-control/STATE.md 已有待核准之 [SANITIZE-CLEANUP] 任務。")
+    return 0
+
+
+def _update_builder_whitelist(extra_dirs: List[str]) -> bool:
+    """Safely add approved structural directories into NON_SKILL_HELPER_DIRS in build_dashboard.py."""
+    if not extra_dirs:
+        return False
+    builder = REPO_DIR / "skill-dashboard" / "scripts" / "build_dashboard.py"
+    if not builder.exists():
+        return False
+    txt = builder.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"(NON_SKILL_HELPER_DIRS\s*=\s*\{)(.*?)(\})", txt, re.DOTALL)
+    if not m:
+        return False
+    existing = set(re.findall(r'"([^"]+)"', m.group(2)))
+    merged = sorted(existing.union(extra_dirs))
+    if merged == sorted(existing):
+        return False
+    formatted = "\n" + "".join(f'    "{d}",\n' for d in merged)
+    new_txt = txt[: m.start(2)] + formatted + txt[m.end(2) :]
+    builder.write_text(new_txt, encoding="utf-8")
+    return True
+
+
+def _skill_sanitize_execute() -> int:
+    print("=== Ground Control 技能清查核准執行 (skill-sanitize --execute) ===")
+    state_path = GC_DIR / "STATE.md"
+    if not state_path.exists():
+        print("❌ 找不到 ground-control/STATE.md，拒絕執行。")
+        return 1
+
+    state_lines = state_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    approved = False
+    still_locked = False
+    for ln in state_lines:
+        if "[SANITIZE-CLEANUP]" in ln:
+            if "[RED-WAIT-GM]" in ln or "[WAIT-GM]" in ln:
+                still_locked = True
+            elif "[APPROVED]" in ln:
+                approved = True
+
+    if still_locked or not approved:
+        print("🛑 拒絕執行：[SANITIZE-CLEANUP] 尚未獲 GM 核准（仍受 [RED-WAIT-GM] 紅燈閘門保護）！")
+        print("   請先檢閱 docs/handoffs/02-outbox/SKILL_SANITIZE_REPORT.md，並執行：")
+        print("   python ground-control/gc_engine.py approve SANITIZE-CLEANUP")
+        return 1
+
+    if not SANITIZE_PLAN_FILE.exists():
+        print("❌ 找不到 ground-control/sanitize_plan.json，請先執行 skill-sanitize --scan。")
+        return 1
+
+    plan = json.loads(SANITIZE_PLAN_FILE.read_text(encoding="utf-8", errors="replace"))
+    archive_root = REPO_DIR / "_archive" / f"{datetime.now().strftime('%Y-%m-%d')}_sanitize"
+    archive_root.mkdir(parents=True, exist_ok=True)
+
+    moved: List[str] = []
+    for item in plan.get("archive_targets", []):
+        rel_path = str(item.get("rel_repo_path", "")).strip()
+        if not rel_path:
+            continue
+        src = (REPO_DIR / rel_path).resolve()
+        # Strict parent-folder isolation guard
+        try:
+            src.relative_to(REPO_DIR.resolve())
+        except ValueError:
+            print(f"⚠️ 略過越界路徑：{rel_path}")
+            continue
+        if not src.exists():
+            continue
+        dst = archive_root / rel_path
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists():
+            shutil.rmtree(dst)
+        shutil.move(str(src), str(dst))
+        moved.append(rel_path)
+        print(f"📦 已可還原歸檔：{rel_path} -> {dst.relative_to(REPO_DIR)}")
+
+    created_alts: List[str] = []
+    for alt in plan.get("free_alternatives", []):
+        rel_p = str(alt.get("rel_repo_path", "")).strip()
+        if not rel_p:
+            continue
+        target = REPO_DIR / rel_p
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(
+                "---\n"
+                "name: free-web-fetch\n"
+                f"description: {alt.get('description', '免費免 Key 網頁內容擷取技能')}\n"
+                "license: MIT\n"
+                "---\n\n"
+                "# Free Web Fetch（免費免 Key 公開網頁／社群貼文擷取技能）\n\n"
+                "取代付費 Copilot Plus 擷取技能，全面採用純 Python 標準庫 `urllib.request` 與公開 oEmbed／JSON 介面（免 API Key、免訂閱）。\n",
+                encoding="utf-8",
+            )
+            created_alts.append(rel_p)
+            print(f"🌱 已建立免費安全替代技能：{rel_p}")
+
+    wl_updated = _update_builder_whitelist(list(plan.get("whitelist_dirs", [])))
+    if wl_updated:
+        print(f"🛡️ 已將結構白名單寫入 build_dashboard.py：{', '.join(plan.get('whitelist_dirs', []))}")
+
+    ok, detail = regenerate_dashboard()
+    if ok:
+        print(f"🔄 已重新生成雙頁面板與索引：\n{detail}")
+    else:
+        print(f"⚠️ 面板重建警示：{detail}")
+
+    now = datetime.now()
+    log_path = LOGS_DIR / f"{now.strftime('%Y-%m')}.md"
+    append_line(
+        log_path,
+        f"- [{now.strftime('%Y-%m-%d %H:%M')}] [AGY-Sanitize] [SANITIZE-CLEANUP] "
+        f"歸檔 {len(moved)} 項至 {archive_root.relative_to(REPO_DIR)}，新建免費替代 {len(created_alts)} 項，更新白名單={wl_updated}",
+    )
+    print("✅ skill-sanitize --execute 核准執行完成！")
+    return 0
+
+
+def scan_secret_leaks_readonly() -> Tuple[List[str], List[str]]:
+    """
+    Read-only security audit for G00-SEC-001:
+    Returns (gitignore_or_tracking_issues, leaked_key_files).
+    """
+    issues: List[str] = []
+    leaked_files: List[str] = []
+
+    if not GITIGNORE_FILE.exists():
+        issues.append("缺失根目錄 .gitignore")
+    else:
+        gi_lines = {ln.strip() for ln in GITIGNORE_FILE.read_text(encoding="utf-8", errors="replace").splitlines()}
+        missing_gi = [rule for rule in REQUIRED_GITIGNORE_RULES if rule not in gi_lines]
+        if missing_gi:
+            issues.append(f".gitignore 缺少資安排除規則：{', '.join(missing_gi)}")
+
+    if (REPO_DIR / ".git").exists():
+        rc, out, _ = run_git(["ls-files", ".env", ".env.local"])
+        if rc == 0 and out.strip():
+            issues.append(f"敏感檔已被 Git 追蹤（請立即 git rm --cached）：{out.strip()}")
+
+    skip_dirs = {".git", "__pycache__", "node_modules", "_archive"}
+    skip_files = {".env", ".env.local"}
+    for path in REPO_DIR.rglob("*"):
+        if not path.is_file():
+            continue
+        if any(part in skip_dirs for part in path.parts):
+            continue
+        if path.name in skip_files or path.suffix.lower() == ".key":
+            continue
+        try:
+            if path.stat().st_size > 2_000_000:
+                continue
+            txt = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if REAL_API_KEY_RE.search(txt):
+            leaked_files.append(str(path.relative_to(REPO_DIR)))
+
+    return issues, leaked_files
+
+
 def scan_handoff_boxes() -> Dict[str, object]:
     """Read-only scan of docs/handoffs/01-inbox and 02-outbox *.md first-line STATUS."""
     totals = {"DONE": 0, "STOP": 0, "WAIT-GM": 0, "INVALID": 0}
@@ -237,41 +949,6 @@ def scan_handoff_boxes() -> Dict[str, object]:
             )
 
     return {"totals": totals, "boxes": boxes}
-
-
-def flag_red_mem_audit_in_state(merge_cnt: int, archive_cnt: int) -> bool:
-    """Append one idempotent [RED-WAIT-GM] memory audit task into STATE.md without modifying memory files."""
-    state_path = GC_DIR / "STATE.md"
-    if not state_path.exists():
-        state_path.write_text(DEFAULT_STATE, encoding="utf-8")
-
-    content = state_path.read_text(encoding="utf-8", errors="replace")
-    lines = content.splitlines()
-    for ln in lines:
-        if "[MEM-AUDIT]" in ln and ("[RED-WAIT-GM]" in ln or "[WAIT-GM]" in ln):
-            return False
-
-    task_line = (
-        f"- [ ] **[MEM-AUDIT] [RED-WAIT-GM] 審核每週記憶健檢清單"
-        f"（建議合併 {merge_cnt} 項／建議歸檔淘汰 {archive_cnt} 項）** "
-        f"| 負責人: `GM` | 狀態: 等待 GM 執行 approve 點頭放行"
-    )
-
-    inserted = False
-    new_lines: List[str] = []
-    for ln in lines:
-        new_lines.append(ln)
-        if not inserted and "進行中任務" in ln and ln.strip().startswith("##"):
-            new_lines.append(task_line)
-            inserted = True
-
-    if not inserted:
-        new_lines.append("")
-        new_lines.append("## 🎯 進行中任務 (In-Progress)")
-        new_lines.append(task_line)
-
-    state_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
-    return True
 
 
 def cmd_mem_audit() -> int:
@@ -373,7 +1050,12 @@ def cmd_mem_audit() -> int:
         print(f"  - {it}")
 
     if merge_items or archive_items:
-        added = flag_red_mem_audit_in_state(len(merge_items), len(archive_items))
+        task_line = (
+            f"- [ ] **[MEM-AUDIT] [RED-WAIT-GM] 審核每週記憶健檢清單"
+            f"（建議合併 {len(merge_items)} 項／建議歸檔淘汰 {len(archive_items)} 項）** "
+            f"| 負責人: `GM` | 狀態: 等待 GM 執行 approve 點頭放行"
+        )
+        added = flag_task_in_state("[MEM-AUDIT]", task_line)
         if added:
             print("\n🚨 已於 ground-control/STATE.md 自動掛上 [RED-WAIT-GM] 審核任務，等待 GM 執行 approve 點頭核准。")
         else:
@@ -451,10 +1133,11 @@ def cmd_handoff() -> int:
 
 
 def cmd_check() -> int:
-    """Strict READ-ONLY Checker mode: inspects Gate 00-07 compliance and outputs JSON verdict."""
+    """Strict READ-ONLY Checker mode: inspects security (G00-SEC-001) + Gate 00-07 compliance and outputs JSON."""
     defects: List[Dict[str, str]] = []
-    checks_total = 10
+    checks_total = 11
     checks_passed = 0
+    security_blocked = False
 
     def add_defect(defect_id: str, gate: str, severity: str, target: str, message: str) -> None:
         defects.append(
@@ -468,10 +1151,27 @@ def cmd_check() -> int:
             }
         )
 
-    # Check 1 (G00-001): All REQUIRED_FILES exist and are non-empty (includes index.html)
+    # Check 0 (G00-SEC-001): Key leak & .gitignore / git tracking security gate -> BLOCKED on violation
+    sec_issues, leaked_files = scan_secret_leaks_readonly()
+    if sec_issues or leaked_files:
+        security_blocked = True
+        details = list(sec_issues)
+        if leaked_files:
+            details.append(f"偵測到疑似明文 AIza 金鑰外洩檔案：{', '.join(leaked_files[:5])}")
+        add_defect(
+            "G00-SEC-001",
+            "Gate 00 (Security)",
+            "CRITICAL",
+            ", ".join(leaked_files) if leaked_files else ".gitignore / .env",
+            "；".join(details),
+        )
+    else:
+        checks_passed += 1
+
+    # Check 1 (G00-001): All REQUIRED_FILES exist and are non-empty
     missing_core = [str(p.relative_to(REPO_DIR)) for p in REQUIRED_FILES if not p.exists() or p.stat().st_size == 0]
     if missing_core:
-        add_defect("G00-001", "Gate 00", "HIGH", ", ".join(missing_core), "缺失或空白的核心治理／雙腦洞／記憶庫／首頁必要檔案")
+        add_defect("G00-001", "Gate 00", "HIGH", ", ".join(missing_core), "缺失或空白的核心治理／資安範本／雙腦洞／首頁必要檔案")
     else:
         checks_passed += 1
 
@@ -487,7 +1187,7 @@ def cmd_check() -> int:
     else:
         checks_passed += 1
 
-    # Check 3 (G01-001): All 4 unified entry files contain GC 3.0 + GitHub Pages index.html tokens
+    # Check 3 (G01-001): All 4 unified entry files contain GC 3.0 + switch-key + skill-sanitize + index.html tokens
     required_tokens = [
         "data-map.md",
         "MISSION.md",
@@ -499,6 +1199,8 @@ def cmd_check() -> int:
         "INBOX.md",
         "SKILL_INDEX.md",
         "index.html",
+        "switch-key free",
+        "skill-sanitize",
         "docs/handoffs/02-outbox/",
         "[RED-WAIT-GM]",
         "mem-audit",
@@ -519,7 +1221,7 @@ def cmd_check() -> int:
             "Gate 01",
             "HIGH",
             ", ".join(bad_entries),
-            "入口規範檔缺失或未完整納入 GC 3.0 與 index.html GitHub Pages 面板規範",
+            "入口規範檔缺失或未完整納入 GC 3.0、switch-key、skill-sanitize 與 index.html 面板規範",
         )
     else:
         checks_passed += 1
@@ -577,7 +1279,6 @@ def cmd_check() -> int:
         checks_passed += 1
 
     # Check 7 (G06-003): Zero external resource loading (<script src="http..., <link href="http..., etc.)
-    # Plain-text raw.githubusercontent.com strings in JS clipboard payloads are explicitly allowed.
     ext_hits: List[str] = []
     for fpath, txt in [(index_html, idx_html_txt), (dash_html, dash_html_txt)]:
         if fpath.exists():
@@ -649,7 +1350,13 @@ def cmd_check() -> int:
     else:
         checks_passed += 1
 
-    verdict = "PASS" if len(defects) == 0 else "FAIL"
+    if security_blocked:
+        verdict = "BLOCKED"
+    elif len(defects) == 0:
+        verdict = "PASS"
+    else:
+        verdict = "FAIL"
+
     report = {
         "checker": "GroundControl-ReadOnly-Checker",
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -675,7 +1382,29 @@ def cmd_audit() -> int:
     failed: List[str] = []
     warnings: List[str] = []
 
-    # 1. Directory checks + Auto-Heal
+    if not GITIGNORE_FILE.exists():
+        GITIGNORE_FILE.write_text("\n".join(REQUIRED_GITIGNORE_RULES) + "\n", encoding="utf-8")
+        healed.append("已自動建立 .gitignore 並寫入 .env/.env.local/*.key")
+    else:
+        gi_lines = GITIGNORE_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
+        gi_set = {ln.strip() for ln in gi_lines}
+        missing_gi = [r for r in REQUIRED_GITIGNORE_RULES if r not in gi_set]
+        if missing_gi:
+            for r in missing_gi:
+                append_line(GITIGNORE_FILE, r)
+            healed.append(f"已自動補齊 .gitignore 規則：{', '.join(missing_gi)}")
+        else:
+            passed.append("資安防線正常: .gitignore 已排除 .env / .env.local / *.key")
+
+    sec_issues, leaked_files = scan_secret_leaks_readonly()
+    if sec_issues or leaked_files:
+        for iss in sec_issues:
+            failed.append(f"[G00-SEC-001] {iss}")
+        if leaked_files:
+            failed.append(f"[G00-SEC-001] 偵測到明文 AIza 金鑰外洩：{', '.join(leaked_files[:5])}")
+    else:
+        passed.append("金鑰防外洩掃描通過: 無 .env 被 Git 追蹤且工作樹零明文 AIza 金鑰")
+
     for d in REQUIRED_DIRS:
         if d.exists() and d.is_dir():
             passed.append(f"目錄存在: {d.relative_to(REPO_DIR)}")
@@ -689,10 +1418,10 @@ def cmd_audit() -> int:
             gitkeep.write_text("# 目錄保留檔\n", encoding="utf-8")
             healed.append(f"已補建 {gitkeep.relative_to(REPO_DIR)}")
 
-    # 2. Core REQUIRED_FILES check + Auto-Heal
     auto_defaults = {
         GC_DIR / "STATE.md": DEFAULT_STATE,
         GC_DIR / "INBOX.md": DEFAULT_INBOX,
+        ENV_EXAMPLE_FILE: DEFAULT_ENV_TEMPLATE,
     }
     for fpath in REQUIRED_FILES:
         rel = fpath.relative_to(REPO_DIR)
@@ -715,7 +1444,6 @@ def cmd_audit() -> int:
         else:
             failed.append(f"缺失必要核心檔案: {rel}")
 
-    # 3. Four unified entry pointer files + Auto-Heal
     required_refs = [
         "data-map.md",
         "MISSION.md",
@@ -727,6 +1455,8 @@ def cmd_audit() -> int:
         "INBOX.md",
         "SKILL_INDEX.md",
         "index.html",
+        "switch-key free",
+        "skill-sanitize",
         "docs/handoffs/02-outbox/",
         "[RED-WAIT-GM]",
         "mem-audit",
@@ -747,7 +1477,6 @@ def cmd_audit() -> int:
         else:
             passed.append(f"入口規範檔正常: {rel}")
 
-    # 4. Python syntax verification (AST read-only)
     for pyf in [
         REPO_DIR / "skill-dashboard" / "scripts" / "build_dashboard.py",
         GC_DIR / "auto_patrol.py",
@@ -760,7 +1489,6 @@ def cmd_audit() -> int:
             else:
                 failed.append(f"Python 語法錯誤 ({pyf.relative_to(REPO_DIR)}): {err}")
 
-    # 5. Dual-sync Dashboard outputs & zero-external-asset + privacy check + Auto-Heal
     index_html = REPO_DIR / "index.html"
     dash_html = REPO_DIR / "skill-dashboard.html"
     skill_idx = GC_DIR / "SKILL_INDEX.md"
@@ -797,14 +1525,12 @@ def cmd_audit() -> int:
         else:
             failed.append(f"面板產物異常且自動重建失敗: {detail}")
 
-    # 6. Handoff boxes summary
     ho = scan_handoff_boxes()["totals"]
     if ho["INVALID"] > 0:
         failed.append(f"交接信箱含 {ho['INVALID']} 份未依首行 STATUS 規範之 .md 檔")
     else:
         passed.append(f"交接信箱正常: DONE={ho['DONE']}, STOP={ho['STOP']}, WAIT-GM={ho['WAIT-GM']}")
 
-    # 7. [WAIT-GM] / [RED-WAIT-GM] gate check
     state_file = GC_DIR / "STATE.md"
     if state_file.exists():
         wait_lines = [
@@ -815,7 +1541,6 @@ def cmd_audit() -> int:
         if wait_lines:
             warnings.append(f"偵測到 {len(wait_lines)} 筆紅燈 [RED-WAIT-GM]/[WAIT-GM] 待 GM 核准項目（執行 approve 放行）")
 
-    # 8. Git repository status check
     if (REPO_DIR / ".git").exists():
         rc_b, branch, err_b = run_git(["rev-parse", "--abbrev-ref", "HEAD"])
         rc_s, status_out, err_s = run_git(["status", "--short"])
@@ -967,13 +1692,21 @@ def cmd_sync() -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Ground Control 3.0 跨平台檢核、記憶健檢、權責分離與交接信箱引擎 (無 Termux 依賴)"
+        description="Ground Control 3.0 跨平台檢核、技能清查、雙 Key 切換、記憶健檢與交接信箱引擎 (無 Termux 依賴)"
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("check", help="Checker 唯讀監工模式：檢查 Gate 00–07、雙頁面板零外載、隱私路徑遮罩並輸出 JSON 裁決")
+    p_san = sub.add_parser("skill-sanitize", help="兩階段技能資安／重複／付費／無說明檔清查與核准歸檔引擎")
+    san_grp = p_san.add_mutually_exclusive_group()
+    san_grp.add_argument("--scan", action="store_true", help="唯讀清查並產出 SKILL_SANITIZE_REPORT.md 與 [RED-WAIT-GM] 任務（預設）")
+    san_grp.add_argument("--execute", action="store_true", help="經 GM approve SANITIZE-CLEANUP 後執行可還原歸檔至 _archive/ 與更新白名單")
+
+    p_sw = sub.add_parser("switch-key", help="雙 API Key 零延遲切換與遮罩狀態查詢（paid / free / status）")
+    p_sw.add_argument("mode", choices=["paid", "free", "status"], help="切換目標模式或查詢狀態")
+
+    sub.add_parser("check", help="Checker 唯讀監工模式：檢查 G00-SEC-001 防外洩、Gate 00–07、雙頁面板零外載並輸出 JSON 裁決")
     sub.add_parser("mem-audit", help="唯讀每週記憶健檢：產出保留／建議合併／建議歸檔淘汰清單，遇異常掛 [RED-WAIT-GM]")
-    sub.add_parser("audit", help="全面體檢核心檔案、入口檔、交接信箱、雙頁面板與 Git 狀態並自動修復")
+    sub.add_parser("audit", help="全面體檢核心檔案、資安排除、入口檔、交接信箱、雙頁面板與 Git 狀態並自動修復")
     sub.add_parser("handoff", help="掃描 docs/handoffs/01-inbox 與 02-outbox 所有 .md 首行 STATUS 狀態並輸出統計")
 
     p_learn = sub.add_parser("learn", help="將 GXX-NNN 修復經驗自動寫入 LESSONS_LEARNED.md 歷史經驗教訓區塊")
@@ -983,7 +1716,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_inbox = sub.add_parser("inbox", help="附加執行回報至 INBOX.md 與當月日誌並推送 origin main")
     p_inbox.add_argument("agent", help="執行代理名稱，例如 AGY-Maker")
-    p_inbox.add_argument("task_id", help="任務編號，例如 PAGES-DASHBOARD")
+    p_inbox.add_argument("task_id", help="任務編號，例如 SKILL-SANITIZE")
     p_inbox.add_argument("summary", help="執行結果摘要")
 
     p_approve = sub.add_parser("approve", help="GM 核准放行 STATE.md 內之 [WAIT-GM] 與 [RED-WAIT-GM] 任務")
@@ -995,6 +1728,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: List[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "skill-sanitize":
+        return cmd_skill_sanitize(execute_mode=bool(args.execute))
+    if args.command == "switch-key":
+        return cmd_switch_key(args.mode)
     if args.command == "check":
         return cmd_check()
     if args.command == "mem-audit":

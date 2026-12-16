@@ -10,7 +10,8 @@
 - [2026-12-15] [GC-OPT] 原因：行動端剪貼簿貼上多行 Bash 腳本時，內含 `#` 註解行在斷行或壓縮執行下易導致語法中斷報錯 ｜ 避坑規則：若須於行動端提供一鍵指令，去除 `#` 註解行並優先以跨平台 Python 腳本檔封裝複雜邏輯，避免超長 `python -c` 貼上截斷。
 - [2026-12-15] [GC-OPT] 原因：收件匣 `INBOX.md` 若直接以行數或 `- ` 粗略統計待驗收筆數，會將說明列與標題誤算為任務回報 ｜ 避坑規則：收件匣與月誌計數必須精準比對時間戳前綴 `^- \[20`（ISO 年份開頭），確保回報計數零誤差。
 - [2026-12-16] [ENV-SANDBOX] 原因：在受限對話沙盒中呼叫終端工具可能觸發 `bash: permission denied`，若強行宣稱已完成實跑或自行核發 `PASS` 將違反零幻覺與權責分離 ｜ 避坑規則：遇對話沙盒權限受限時，禁止捏造掃描統計或自簽 `PASS`，必須誠實標記交接單首行為 `STATUS: STOP` 並提供可一鍵執行的外層終端機收尾指令。
-- [2026-12-16] [G06-003] 原因：若被掃描之技能 `SKILL.md` 簡介文字本身帶有外部網址，直接內嵌進 `skill-dashboard.html` 會導致離線零外連檢核（`G06-003`）誤報失敗 ｜ 避坑規則：`build_dashboard.py` 必須先對簡介執行 `sanitize_offline_text()` 過濾 `http://` 與 `https://`，確保產出之 HTML 100% 零外部連結。
+- [2026-12-16] [G06-003] 原因：若被掃描之技能 `SKILL.md` 簡介文字本身帶有外部網址，直接內嵌進 `skill-dashboard.html` 會導致離線零外連檢核（`G06-003`）誤報失敗 ｜ 避坑規則：`build_dashboard.py` 必須先對簡介執行過濾，且 Checker 應精準攔截外部資源載入標籤（`<script src="http` / `<link href="http`），同時放行純文字剪貼簿中的 `raw.githubusercontent.com` 網址。
+- [2026-12-16] [SANITIZE-FALSE-POS] 原因：早期 `build_dashboard.py` 以子字串 `"pro"` 判斷付費技能，誤將含 `project`/`prompt`/`protocol` 的大量免費技能標記為「需付費」 ｜ 避坑規則：收費檢核與 `skill-sanitize --scan` 一律改採精準詞界／授權比對（如 `Copilot Plus`、`paid per image`、`api.openai.com`、`付費訂閱`），排除純說明文字誤判；任何技能淘汰均須走 `skill-sanitize --scan` -> `approve SANITIZE-CLEANUP` -> `skill-sanitize --execute` 先歸檔 `_archive/` 兩階段閘門。
 
 ## 3. 強制避坑規則 (Guardrails)
 1. **開工必讀記憶庫**：所有 AI 代理啟動任務時，必須依序讀取 `data-map.md` -> `MISSION.md` -> `LESSONS_LEARNED.md` -> `GATE_PROTOCOL.md` -> `STATE.md` -> `INBOX.md` -> `SKILL_INDEX.md`，嚴禁跳過避坑記憶層直接修改核心檔案。

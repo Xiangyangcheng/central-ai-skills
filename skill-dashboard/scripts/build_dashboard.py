@@ -42,13 +42,35 @@ EXCLUDED_DIRS = {
 }
 
 NON_SKILL_HELPER_DIRS = {
-    "docs",
-    "workflows",
     "assets",
-    "templates",
-    "schema",
     "batches",
+    "data",
+    "docs",
+    "manifest",
+    "memory",
+    "rules",
+    "schema",
+    "sources",
+    "templates",
+    "workflows",
 }
+
+PAID_STRICT_RE = re.compile(
+    r"requires\s+an?\s+active\s+copilot\s+plus"
+    r"|license:\s*copilot\s+plus"
+    r"|paid\s+per\s+image"
+    r"|paid\s+subscription"
+    r"|billing\s+account\s+required"
+    r"|api\.openai\.com"
+    r"|l4\s+gpu"
+    r"|強制付費|付費訂閱|商用訂閱",
+    re.IGNORECASE,
+)
+
+KEY_STRICT_RE = re.compile(
+    r"\b(?:api_key|apikey|openai_key|gemini_api_key|bearer\s+<|oauth)\b|需配\s*key|需要\s*api\s*key",
+    re.IGNORECASE,
+)
 
 CATEGORY_KEYWORDS = {
     "系統稽核": ["audit", "patrol", "check", "health", "dashboard", "健檢", "稽核", "巡檢", "面板", "整理", "organizer"],
@@ -195,8 +217,9 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
 
         desc = extract_description(raw_text)
         low_text = (item.name + " " + raw_text).lower()
-        needs_key = any(k in low_text for k in ["api_key", "apikey", "token", "secret", "金鑰", "oauth"])
-        needs_paid = any(k in low_text for k in ["paid", "billing", "pro", "subscription", "付費", "訂閱", "l4 gpu"])
+        free_disclaimer = ("免 key" in low_text or "免api key" in low_text or "免 api key" in low_text)
+        needs_key = bool(KEY_STRICT_RE.search(raw_text)) and not free_disclaimer
+        needs_paid = bool(PAID_STRICT_RE.search(raw_text))
         category = classify_skill(item.name + " " + desc)
 
         health = "green"

@@ -1,0 +1,51 @@
+{
+  "generated_at": "2026-12-16 13:52",
+  "whitelist_dirs": [
+    "data",
+    "docs",
+    "manifest",
+    "memory",
+    "rules",
+    "sources",
+    "workflows"
+  ],
+  "archive_targets": [
+    {
+      "rel_repo_path": "skills/archify",
+      "name": "archify",
+      "reason": "重複技能（主版本為 archify）"
+    },
+    {
+      "rel_repo_path": "skills/copilot-fetch-x",
+      "name": "copilot-fetch-x",
+      "reason": "強制付費授權（Requires an active Copilot Plus）；替代方案：改以免費公開 oEmbed / FxTwitter JSON API + 純 Python `urllib`（免 Key、MIT 授權）"
+    },
+    {
+      "rel_repo_path": "skills/copilot-youtube-transcript",
+      "name": "copilot-youtube-transcript",
+      "reason": "強制付費授權（Requires an active Copilot Plus）；替代方案：保留既有機制 `youtube-agent-builder`（或純開源免 Key `yt-dlp` / `youtube-transcript-api`）"
+    },
+    {
+      "rel_repo_path": "skills/context-compression",
+      "name": "context-compression",
+      "reason": "無 SKILL.md / README.md 空殼目錄（檔數=0）"
+    },
+    {
+      "rel_repo_path": "skills/memory-defrag",
+      "name": "memory-defrag",
+      "reason": "無 SKILL.md / README.md 空殼目錄（檔數=0）"
+    },
+    {
+      "rel_repo_path": "skills/project-memory",
+      "name": "project-memory",
+      "reason": "無 SKILL.md / README.md 空殼目錄（檔數=0）"
+    }
+  ],
+  "free_alternatives": [
+    {
+      "rel_repo_path": "skills/free-web-fetch/SKILL.md",
+      "replaces": "skills/copilot-fetch-x",
+      "description": "免費、MIT 授權、免 Key 的公開網頁與社群貼文（oEmbed / 公開 JSON）純 Python 讀取技能，取代付費 Copilot Plus。"
+    }
+  ]
+}
