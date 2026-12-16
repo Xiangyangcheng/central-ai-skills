@@ -3,3 +3,4 @@
 
 ## 📥 待驗收回報 (Pending Review)
 - [2026-12-15 19:41] [System] [GC-INBOX] 收件匣雙軌分流機制已啟用，等待首筆本機任務回報。
+- [2026-12-16 09:16] [Local-Terminal] [GC-DEPLOY] 完成 Python 版 Ground Control 與技能面板建置並推送上雲
