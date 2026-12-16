@@ -1,5 +1,5 @@
 # OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)
-> **Updated**: 2026-12-16 09:16 | **Total**: 82 (自訂 74 / 系統 8 / 疑似重複 9)
+> **Updated**: 2026-12-16 12:17 | **Total**: 82 (自訂 74 / 系統 8 / 疑似重複 9)
 > **鐵律**: 全程唯讀不刪改任何檔案（清理須經人工確認並移至 `_archive/`）；查無真實日誌時使用次數一律標示「未知」。
 
 | 技能名稱 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |
@@ -14,7 +14,7 @@
 | `sources` | 自訂技能 (Central) | 程式開發 | 🔴 缺說明檔 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
 | `three-tier-integration-audit` | 自訂技能 (Central) | 教育測驗 | 🟢 正常 | 需付費 | 未知 | 執行三層系統（Obsidian 1.14.5 + 中央技能庫 + Google Sheets 雙軌題庫）安全整 |
 | `youtube-agent-builder` | 自訂技能 (Central) | 影音多媒體 | 🟢 正常 | 需Key | 未知 | 賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並 |
-| `all-in-one-memory-master` | 自訂技能 (Central/skills) | 程式開發 | 🟢 正常 | 需付費 | 未知 | 1. **優先讀 (Read First)**：任何任務開始前，必須優先讀取 `~/central-ai-sk |
+| `all-in-one-memory-master` | 自訂技能 (Central/skills) | 其他工具 | 🟢 正常 | 需付費 | 未知 | 1. **優先讀 (Read First)**：任何任務開始前，必須優先讀取 `~/central-ai-sk |
 | `anthropic-skills` | 自訂技能 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 套用官方標準技能設計與結構化文件處理規範（支援 Markdown、試算表與 PDF 結構化萃取）。 |
 | `archify` | 自訂技能 (Central/skills) | 程式開發 | 🟡 缺完整簡介 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
 | `auto-verify-deliver` | 自訂技能 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 在計畫確認後，自動連續執行程式碼與測試；同步在當前目錄建立 CHECKLIST.md 檢查表，透過實際運行結果 |

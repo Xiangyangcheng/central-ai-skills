@@ -11,6 +11,7 @@ Omni-AI Skill Dashboard Builder (MIT / Zero-Dependency / Cross-Platform)
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -86,6 +87,11 @@ def classify_skill(text: str) -> str:
     return "其他工具"
 
 
+def sanitize_offline_text(text: str) -> str:
+    """Ensure no raw http:// or https:// URLs leak into offline zero-dependency HTML."""
+    return re.sub(r"https?://\S+", "[外部連結已隱藏]", text, flags=re.IGNORECASE)
+
+
 def extract_description(raw_text: str) -> str:
     default_desc = "尚無中文簡介（建議補充 description 欄位）"
     if not raw_text.strip():
@@ -104,7 +110,7 @@ def extract_description(raw_text: str) -> str:
         if s.lower().startswith("description:"):
             val = s.split(":", 1)[1].strip().strip("\"'")
             if val:
-                return val[:120]
+                return sanitize_offline_text(val)[:120]
 
     for line in lines:
         s = line.strip()
@@ -113,7 +119,7 @@ def extract_description(raw_text: str) -> str:
         if ":" in s and s.split(":", 1)[0].strip().lower() in {"name", "license", "version", "author"}:
             continue
         if len(s) > 8:
-            return s[:100]
+            return sanitize_offline_text(s)[:100]
     return default_desc
 
 
