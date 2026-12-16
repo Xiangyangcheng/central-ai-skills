@@ -1,6 +1,8 @@
 # CURRENT GROUND STATE
+- **EXECUTION_MODE**: `SWARM_MANDATORY (CLOUD + LOCAL_ALL_GEMINI_ECOSYSTEM)`
+- **Swarm Protocol**: `ground-control/SWARM_PROTOCOL.md`（`Swarm-Alpha` / `Swarm-Beta` / `Swarm-Gamma` / `Swarm-Delta` / `Swarm-Core`）
 - **Active Lock**: `NONE`
-- **Last Sync**: `2026-12-15 23:08` by `System-Optimizer`
+- **Last Sync**: `2026-12-16 21:56` by `Swarm-Core`
 
 ## 🎯 進行中任務 (In-Progress)
 - [ ] **[SANITIZE-CLEANUP] [APPROVED] 核准技能清查歸檔計畫（白名單保留：data,docs,manifest,memory,rules,sources,workflows｜預計移至 _archive/：skills/archify,skills/copilot-fetch-x,skills/copilot-youtube-transcript,skills/context-compression,skills/memory-defrag,skills/project-memory）** | 負責人: `GM` | 狀態: 請審閱 docs/handoffs/02-outbox/SKILL_SANITIZE_REPORT.md 後執行 approve SANITIZE-CLEANUP

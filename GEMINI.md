@@ -1,7 +1,10 @@
-# Ground Control 3.0 全生態治理、雙 Key 熔斷、技能清查與 GitHub Pages 面板規範
-每次啟動對話或執行任務時，請嚴格遵守 **母資料夾隔離原則**、**雙腦洞額度分工**、**90% 預警 / 95% 切換 `switch-key free`**、**Hindsight 避坑記憶層**、**紅黃綠三色風險閘門**、**兩階段技能清查 (`skill-sanitize`)** 與 **Maker / Checker Gate 00–07**：
+# Ground Control 3.0 全生態治理、強制 Swarm 蜂群並行協議、雙 Key 熔斷與 GitHub Pages 面板規範
+> **EXECUTION_MODE**: `SWARM_MANDATORY (CLOUD + LOCAL_ALL_GEMINI_ECOSYSTEM)`
+
+每次啟動對話或執行任務時，請嚴格遵守 **強制 Swarm 蜂群並行協作 (`ground-control/SWARM_PROTOCOL.md`)**、**母資料夾隔離原則**、**雙腦洞額度分工**、**90% 預警 / 95% 切換 `switch-key free`**、**Hindsight 避坑記憶層**、**紅黃綠三色風險閘門**、**兩階段技能清查 (`skill-sanitize`)** 與 **Maker / Checker Gate 00–07**：
 
 ## 1. 完整啟動讀取順序（強制）
+0. `ground-control/SWARM_PROTOCOL.md`（強制 Swarm 蜂群並行節點分工：`Swarm-Alpha/Beta/Gamma/Delta/Core`、檔案邊界隔離與 360×800 / 768×1024 完工檢核）
 1. `ground-control/data-map.md`（唯一資料地圖與母資料夾隔離邊界）
 2. `ground-control/MISSION.md`（SSOT 目標、無 Termux 依賴與 4GB RAM 筆電防崩潰底線）
 3. `ground-control/LESSONS_LEARNED.md`（長期避坑與反思記憶庫：環境事實、歷史教訓與強制護欄）
