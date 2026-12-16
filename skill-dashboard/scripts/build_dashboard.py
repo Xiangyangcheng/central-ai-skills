@@ -20,6 +20,7 @@ Omni-AI Skill Dashboard Builder (Symlink SSOT / GitHub Pages Dual-Sync / MIT / Z
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from datetime import datetime
@@ -118,8 +119,9 @@ def sanitize_text_privacy(text: str) -> str:
 
 
 def safe_resolve(path: Path) -> Path:
+    """Resolve symlinks and ancestor links reliably via os.path.realpath."""
     try:
-        return path.resolve()
+        return Path(os.path.realpath(str(path)))
     except OSError:
         return path
 
@@ -216,7 +218,7 @@ def build_cloud_prompt(repo_rel_folder: str) -> str:
 def format_cross_sync_label(shared_agents: List[str]) -> str:
     if not shared_agents:
         return ""
-    return f"🔗 跨端同步（{' / '.join(shared_agents)} 共用）"
+    return f"🔗 跨端共用（{' / '.join(shared_agents)}）"
 
 
 def scan_skills(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], List[str]]:
@@ -366,17 +368,18 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], Lis
             continue
 
         root_resolved = safe_resolve(root_path)
-        root_is_ssot_symlink = (
-            root_path.is_symlink()
-            and (root_resolved == central_skills_resolved or is_within(root_resolved, repo_resolved))
+        root_points_to_central = (
+            root_resolved == central_skills_resolved
+            or root_resolved == repo_resolved
+            or is_within(root_resolved, repo_resolved)
         )
-        if root_is_ssot_symlink:
+        if root_points_to_central:
             if agent_name not in ssot_linked_agents:
                 ssot_linked_agents.append(agent_name)
-            # Merge all skills hosted under that resolved SSOT root directly into their single cloud card
+            # Merge all skills hosted under that realpath SSOT root directly into their single cloud card
             for s in skills:
                 s_res = s["_resolved"]
-                if isinstance(s_res, Path) and is_within(s_res, root_resolved):
+                if isinstance(s_res, Path) and (s_res == root_resolved or is_within(s_res, root_resolved)):
                     attach_shared_agent(s, agent_name, mask_local_path(root_path / str(s["name"]) / "SKILL.md"))
             continue
 
@@ -393,13 +396,13 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], Lis
             norm_key = item.name.lower().replace("-", "").replace("_", "")
             masked_path = mask_local_path(item / "SKILL.md")
 
-            # Case A: Symlink points directly to an already-indexed cloud or local skill -> merge cleanly!
+            # Case A: Realpath matches an already-indexed cloud or local skill -> merge cleanly!
             if resolved_item in by_resolved_path:
                 attach_shared_agent(by_resolved_path[resolved_item], agent_name, masked_path)
                 continue
 
-            # Case B: Item symlink points anywhere inside ~/central-ai-skills/skills -> merge by norm_key!
-            if (item.is_symlink() or is_within(resolved_item, central_skills_resolved)) and norm_key in by_norm_cloud:
+            # Case B: Realpath resides inside ~/central-ai-skills/skills or repo -> merge by norm_key!
+            if (is_within(resolved_item, central_skills_resolved) or is_within(resolved_item, repo_resolved)) and norm_key in by_norm_cloud:
                 attach_shared_agent(by_norm_cloud[norm_key], agent_name, masked_path)
                 continue
 

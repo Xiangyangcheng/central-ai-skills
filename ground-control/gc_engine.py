@@ -442,10 +442,19 @@ def collect_all_skill_entries() -> List[Dict[str, object]]:
         ]
     )
 
+    repo_resolved = REPO_DIR.resolve()
+    central_skills_resolved = (REPO_DIR / "skills").resolve()
     items: List[Dict[str, object]] = []
     for origin, root_path, in_repo, is_repo_root in roots:
         if not root_path.exists() or not root_path.is_dir():
             continue
+        if not in_repo and root_path.is_symlink():
+            try:
+                rres = root_path.resolve()
+                if rres == central_skills_resolved or rres == repo_resolved or repo_resolved in rres.parents:
+                    continue
+            except OSError:
+                pass
         try:
             subdirs = sorted(root_path.iterdir(), key=lambda p: p.name.lower())
         except OSError:
@@ -456,6 +465,13 @@ def collect_all_skill_entries() -> List[Dict[str, object]]:
                 continue
             if is_repo_root and sub.name == "skills":
                 continue
+            if not in_repo and sub.is_symlink():
+                try:
+                    sres = sub.resolve()
+                    if sres == central_skills_resolved or repo_resolved in sres.parents:
+                        continue
+                except OSError:
+                    pass
 
             skill_md = sub / "SKILL.md"
             readme_md = sub / "README.md"
@@ -1775,10 +1791,20 @@ def cmd_dedup_clean() -> int:
             ent = inspect_dir(origin, sub, True, is_repo_root, idx)
             repo_groups.setdefault(str(ent["norm_key"]), []).append(ent)
 
+    repo_resolved = REPO_DIR.resolve()
+    central_skills_resolved = (REPO_DIR / "skills").resolve()
     local_groups: Dict[str, List[Dict[str, object]]] = {}
     for idx, (origin, root_path) in enumerate(local_roots):
         if not root_path.is_dir():
             continue
+        if root_path.is_symlink():
+            try:
+                rres = root_path.resolve()
+                if rres == central_skills_resolved or rres == repo_resolved or repo_resolved in rres.parents:
+                    print(f"🔗 [SSOT 跳過] {origin} ({_mask_raw_path(root_path)}) 已指向中央庫，非重複副本")
+                    continue
+            except OSError:
+                pass
         for sub in sorted(root_path.iterdir(), key=lambda p: p.name.lower()):
             if not sub.is_dir() or sub.name.startswith(".") or sub.name in EXCLUDED_SCAN_DIRS:
                 continue

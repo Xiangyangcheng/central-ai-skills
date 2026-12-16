@@ -1,12 +1,31 @@
-import os, shutil, json, re
+#!/usr/bin/env python3
+"""
+Central AI Skills Manifest Builder (Symlink SSOT Aware)
+- Detects ~/.gemini/skills, ~/.claude/skills, ~/.codex/skills, ~/.agents/skills symlinks
+  pointing to ~/central-ai-skills/skills and merges them cleanly with cross-sync metadata.
+- Updates manifest/skills.json and INDEX.md without creating duplicate entries.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
 from pathlib import Path
 
 HOME = Path.home()
-CENTRAL = HOME / ".central-skills"
+CENTRAL = Path(__file__).resolve().parents[1]
 REPO_USER = "Xiangyangcheng"
 REPO_NAME = "central-ai-skills"
 
-# 優先順序：越前面的來源在同名去重時優先保留
+AGENT_SYMLINK_DIRS = [
+    ("Gemini", HOME / ".gemini" / "skills"),
+    ("Claude", HOME / ".claude" / "skills"),
+    ("Codex", HOME / ".codex" / "skills"),
+    ("Agents", HOME / ".agents" / "skills"),
+]
+
+# 優先順序：越前面的來源在同名去重時優先保留（已軟連結至中央庫者自動跳過）
 SOURCES = [
     ("hermes", HOME / ".hermes/skills"),
     ("agents", HOME / "my-knowledge-base/.agents/skills"),
@@ -17,21 +36,49 @@ SOURCES = [
 
 sources_dir = CENTRAL / "sources"
 unified_dir = CENTRAL / "skills"
+unified_resolved = unified_dir.resolve()
+central_resolved = CENTRAL.resolve()
 
-# 檢查有哪些來源已轉為軟連結（代表它們已直接讀寫 unified_dir）
+
+def points_to_central(p: Path) -> bool:
+    if not p.exists() and not p.is_symlink():
+        return False
+    try:
+        res = p.resolve()
+        return res == unified_resolved or res == central_resolved or central_resolved in res.parents
+    except OSError:
+        return False
+
+
+# 1. 偵測已整合為符號連結共用 ~/central-ai-skills/skills 的跨端代理
+shared_agents = []
+for agent_name, link_path in AGENT_SYMLINK_DIRS:
+    if link_path.is_symlink() and points_to_central(link_path):
+        shared_agents.append(agent_name)
+        print(f"🔗 [SSOT 跨端同步] {agent_name} ({link_path}) 已指向 ~/central-ai-skills/skills，自動合併去重")
+
+cross_sync_label = (
+    f"🔗 跨端同步（{' / '.join(shared_agents)} 共用）"
+    if shared_agents
+    else ""
+)
+
+# 2. 僅針對尚未軟連結的外部來源進行增量同步
 active_sources = []
 for src_name, src_root in SOURCES:
-    if src_root.is_symlink():
+    if src_root.is_symlink() and points_to_central(src_root):
         print(f"🔗 [已連結] {src_name} ({src_root}) 已直接指向中央庫，跳過重複複製")
     elif src_root.exists():
         active_sources.append((src_name, src_root))
 
-# 僅針對尚未軟連結的外部來源（如 copilot, vault, knowledge-base）進行增量更新
 for src_name, src_root in active_sources:
-    skill_dirs = sorted({
-        p.parent for p in src_root.rglob("SKILL.md")
-        if ".agents/skills/.agents" not in str(p)
-    })
+    skill_dirs = sorted(
+        {
+            p.parent
+            for p in src_root.rglob("SKILL.md")
+            if ".agents/skills/.agents" not in str(p)
+        }
+    )
     top_skills = []
     for d in skill_dirs:
         if not any(parent in top_skills for parent in d.parents):
@@ -40,24 +87,23 @@ for src_name, src_root in active_sources:
     for skill_dir in top_skills:
         rel_path = skill_dir.relative_to(src_root)
         skill_name = skill_dir.name
-        
+
         dest_src = sources_dir / src_name / rel_path
         if dest_src.exists():
             shutil.rmtree(dest_src)
         shutil.copytree(skill_dir, dest_src, ignore=shutil.ignore_patterns(".git"))
-        
-        # 同步更新至統一讀取區
+
         dest_uni = unified_dir / skill_name
         if dest_uni.exists():
             shutil.rmtree(dest_uni)
         shutil.copytree(skill_dir, dest_uni, ignore=shutil.ignore_patterns(".git"))
 
-# 重新掃描 unified_dir 產出最新 manifest 與 INDEX.md
-def extract_desc(skill_md_path):
+
+def extract_desc(skill_md_path: Path) -> str:
     try:
         text = skill_md_path.read_text(encoding="utf-8", errors="ignore")
         m = re.search(r'description:\s*["\']?(.*?)["\']?\n', text)
-        if m and m.group(1).strip():
+        if m and m.group(1).strip() not in {"", ">", ">-", "|", "|-"}:
             return m.group(1).strip()
         for line in text.splitlines():
             line = line.strip()
@@ -67,35 +113,65 @@ def extract_desc(skill_md_path):
         pass
     return "No description provided."
 
+
+# 3. 掃描中央庫（根目錄技能 + skills/ 統一目錄）並按物理路徑去重
 manifest = []
-for skill_dir in sorted(unified_dir.iterdir()):
+seen_resolved = set()
+
+
+def add_skill(skill_dir: Path, rel_folder: str, under_unified: bool) -> None:
     skill_md = skill_dir / "SKILL.md"
-    if skill_dir.is_dir() and skill_md.exists():
-        file_count = sum(1 for f in skill_dir.rglob("*") if f.is_file())
-        desc = extract_desc(skill_md)
-        manifest.append({
+    if not skill_dir.is_dir() or not skill_md.exists():
+        return
+    res = skill_dir.resolve()
+    if res in seen_resolved:
+        return
+    seen_resolved.add(res)
+    file_count = sum(1 for f in skill_dir.rglob("*") if f.is_file())
+    desc = extract_desc(skill_md)
+    manifest.append(
+        {
             "name": skill_dir.name,
             "files": file_count,
             "description": desc,
-            "raw_url": f"https://raw.githubusercontent.com/{REPO_USER}/{REPO_NAME}/main/skills/{skill_dir.name}/SKILL.md"
-        })
+            "raw_url": f"https://raw.githubusercontent.com/{REPO_USER}/{REPO_NAME}/main/{rel_folder}/SKILL.md",
+            "in_cloud": True,
+            "in_local": bool(shared_agents) if under_unified else False,
+            "shared_agents": list(shared_agents) if under_unified else [],
+            "cross_sync_label": cross_sync_label if under_unified else "",
+        }
+    )
 
-with open(CENTRAL / "manifest/skills.json", "w", encoding="utf-8") as f:
-    json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+for root_item in sorted(CENTRAL.iterdir(), key=lambda p: p.name.lower()):
+    if root_item.name.startswith(".") or root_item.name in {"skills", "ground-control", "_archive", "sources", "scripts"}:
+        continue
+    if (root_item / "SKILL.md").exists():
+        add_skill(root_item, root_item.name, under_unified=False)
+
+if unified_dir.is_dir():
+    for skill_dir in sorted(unified_dir.iterdir(), key=lambda p: p.name.lower()):
+        add_skill(skill_dir, f"skills/{skill_dir.name}", under_unified=True)
+
+manifest_path = CENTRAL / "manifest" / "skills.json"
+manifest_path.parent.mkdir(parents=True, exist_ok=True)
+manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 index_lines = [
     f"# Central AI Skills Index ({len(manifest)} Active Skills)",
     "",
-    "本倉庫為統一 AI 技能庫。所有 AI 代理或模型可直接透過下方 Raw URL 讀取對應的 `SKILL.md` 規範。",
+    f"本倉庫為統一 AI 技能庫（SSOT）。{cross_sync_label or '所有 AI 代理可直接透過 Raw URL 讀取對應 SKILL.md 規範。'}",
     "",
-    "| Skill 名稱 | 檔案數 | 功能摘要 | 統一讀取路徑 |",
-    "| :--- | :---: | :--- | :--- |"
+    "| Skill 名稱 | 跨端同步狀態 | 檔案數 | 功能摘要 | 統一讀取路徑 |",
+    "| :--- | :--- | :---: | :--- | :--- |",
 ]
 for item in manifest:
     safe_desc = item["description"].replace("|", "\\|")
+    sync_col = item["cross_sync_label"] or "☁️ 雲端可用"
+    rel_p = item["raw_url"].split("/main/", 1)[-1]
     index_lines.append(
-        f"| `{item['name']}` | {item['files']} | {safe_desc} | `skills/{item['name']}/SKILL.md` |"
+        f"| `{item['name']}` | {sync_col} | {item['files']} | {safe_desc} | `{rel_p}` |"
     )
 
-(CENTRAL / "INDEX.md").write_text("\n".join(index_lines), encoding="utf-8")
-print(f"✅ 中央庫索引已更新！目前統一技能庫共 {len(manifest)} 個可用 Skill。")
+(CENTRAL / "INDEX.md").write_text("\n".join(index_lines) + "\n", encoding="utf-8")
+print(f"✅ 中央庫清單已更新！目前統一技能庫共 {len(manifest)} 個去重後 Skill（{cross_sync_label or '單機模式'}）。")
