@@ -1,5 +1,5 @@
 # OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)
-> **Updated**: 2026-12-16 18:04 | **Total**: 66 (☁️ 雲端可用 66 / 🔗 跨端同步 62 / 🟠 疑似重複 1) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
+> **Updated**: 2026-12-16 20:58 | **Total**: 67 (☁️ 雲端可用 67 / 🔗 跨端同步 63 / 🟠 疑似重複 1) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
 > **鐵律**: 全程唯讀不刪改任何檔案（清理須確認並歸檔至 `_archive/`）；Symlink 指向 `~/central-ai-skills/skills` 自動合併為單一卡片不重複警示；本機路徑已遮罩為 `~/...`；查無真實日誌時使用次數一律標示「未知」。
 
 | 技能名稱 | 部署與跨端狀態 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |
@@ -54,6 +54,7 @@
 | `pstack` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 執行嚴謹的工程除錯與開發流程：先重現問題並建立最小測試案例，確認失敗原因後再修改程式碼，最後驗證測試通過。 |
 | `reg-collector` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 搜尋檢索 | 🟢 正常 | 免Key免費 | 未知 | 永續、能源與認證官方考情與法規搜集員 |
 | `replica-skill` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 分析現有專案的操作步驟、腳本結構或網頁流程，將其自動提煉並封裝成可重複使用的標準繁體中文 SKILL.md 檔 |
+| `retro-mario-chiptune-audio` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 搜尋檢索 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權、零外部 MP3 依賴的日式紅白機 8-bit ＋ 超級瑪利歐銀河 Web Audio AP |
 | `reverse-engineer` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | Systematic black-box and white-box reverse engineering  |
 | `reverse-engineer-anything` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | Reverse engineer native, managed, Electron/JavaScript,  |
 | `reverse-engineering` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 跨平台逆向工程與靜態安全分析專家（支援 Android APK/DEX、前端 JS 反混淆、原生二進位 ELF |

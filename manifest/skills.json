@@ -830,6 +830,23 @@
     "health": "green"
   },
   {
+    "name": "retro-mario-chiptune-audio",
+    "files": 1,
+    "description": "免費、MIT 授權、零外部 MP3 依賴的日式紅白機 8-bit ＋ 超級瑪利歐銀河 Web Audio API 合成音效引擎與三級硬體特效探測技能。適用手機、平板、4GB RAM 低規筆電的跨瀏覽器自動喚醒、防爆音節流與無聲視覺／觸覺降級",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/retro-mario-chiptune-audio/SKILL.md",
+    "category": "搜尋檢索",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
     "name": "reverse-engineer",
     "files": 1,
     "description": "Systematic black-box and white-box reverse engineering workflow for binaries, APKs, APIs, and scripts.",
