@@ -3,6 +3,7 @@
 Ground Control 3.0 Unified Cross-Platform Engine (gc_engine.py)
 - Zero Termux / Bash dependency; pure Python 3 standard library (Windows / macOS / Linux).
 - Subcommands:
+  - dedup-clean                                   : GM-approved second-check & direct deletion of confirmed duplicate skills + dashboard refresh.
   - skill-sanitize [--scan | --execute]           : Two-stage security/duplicate/paid/missing-doc audit & GM-approved archive cleanup.
   - switch-key <paid|free|status>                 : Zero-latency API key mode switch with masked output.
   - check                                         : Strict READ-ONLY Checker mode outputting JSON verdict (PASS / FAIL / BLOCKED).
@@ -1690,11 +1691,218 @@ def cmd_sync() -> int:
     return 0
 
 
+def _mask_raw_path(path: Path) -> str:
+    """Mask home directory WITHOUT resolving symlinks so symlink location is shown accurately."""
+    raw = path.as_posix()
+    home_posix = Path.home().as_posix().rstrip("/")
+    if home_posix and raw.startswith(home_posix):
+        return "~" + raw[len(home_posix) :]
+    return LEAKED_PATH_RE.sub("~", raw)
+
+
+def _safe_remove_duplicate(target: Path, protected_resolved: set[Path]) -> Tuple[bool, str]:
+    """Delete confirmed duplicate safely: unlink symlinks without touching targets; rmtree real redundant dirs."""
+    if not target.exists() and not target.is_symlink():
+        return False, "not-found"
+    if target.is_symlink():
+        target.unlink()
+        return True, "symlink-unlinked"
+    try:
+        resolved = target.resolve()
+    except OSError:
+        resolved = target
+    if resolved in protected_resolved:
+        return False, "skipped-protected-master"
+    if target.is_dir():
+        shutil.rmtree(target)
+        return True, "dir-deleted"
+    return False, "not-dir"
+
+
+def cmd_dedup_clean() -> int:
+    """GM-approved second-check and direct deletion of confirmed duplicate skill copies, followed by dashboard rebuild."""
+    print("=== Ground Control 重複技能二次確認與直接刪除 (dedup-clean) ===")
+    home = Path.home()
+
+    # Collect repo skills and local skills separately while keeping symlink info intact
+    repo_roots: List[Tuple[str, Path, bool]] = [("雲端倉庫 (Central)", REPO_DIR, True)]
+    if (REPO_DIR / "skills").is_dir():
+        repo_roots.append(("雲端倉庫 (Central/skills)", REPO_DIR / "skills", False))
+
+    local_roots: List[Tuple[str, Path]] = [
+        ("本機技能 (Gemini)", home / ".gemini" / "skills"),
+        ("本機技能 (Claude)", home / ".claude" / "skills"),
+        ("本機技能 (Codex)", home / ".codex" / "skills"),
+        ("本機技能 (Agents)", home / ".agents" / "skills"),
+        ("本機技能 (Muse)", home / ".muse" / "skills"),
+        ("本機技能 (Antigravity)", home / ".antigravity" / "skills"),
+    ]
+
+    def inspect_dir(origin: str, sub: Path, in_repo: bool, is_repo_root: bool, priority: int) -> Dict[str, object]:
+        skill_md = sub / "SKILL.md"
+        readme_md = sub / "README.md"
+        doc_file = skill_md if skill_md.exists() else (readme_md if readme_md.exists() else None)
+        doc_text = ""
+        if doc_file:
+            try:
+                doc_text = doc_file.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                doc_text = ""
+        return {
+            "name": sub.name,
+            "norm_key": sub.name.lower().replace("-", "").replace("_", ""),
+            "origin": origin,
+            "path": sub,
+            "display": _mask_raw_path(sub),
+            "in_repo": in_repo,
+            "is_repo_root": is_repo_root,
+            "is_symlink": sub.is_symlink(),
+            "has_doc": bool(doc_file and doc_text.strip()),
+            "doc_len": len(doc_text.strip()),
+            "doc_lines": len(doc_text.splitlines()),
+            "priority": priority,
+        }
+
+    repo_groups: Dict[str, List[Dict[str, object]]] = {}
+    for idx, (origin, root_path, is_repo_root) in enumerate(repo_roots):
+        if not root_path.is_dir():
+            continue
+        for sub in sorted(root_path.iterdir(), key=lambda p: p.name.lower()):
+            if not sub.is_dir() or sub.name.startswith(".") or sub.name in EXCLUDED_SCAN_DIRS:
+                continue
+            if is_repo_root and (sub.name == "skills" or (sub.name in KNOWN_STRUCTURAL_DIRS and not (sub / "SKILL.md").exists())):
+                continue
+            ent = inspect_dir(origin, sub, True, is_repo_root, idx)
+            repo_groups.setdefault(str(ent["norm_key"]), []).append(ent)
+
+    local_groups: Dict[str, List[Dict[str, object]]] = {}
+    for idx, (origin, root_path) in enumerate(local_roots):
+        if not root_path.is_dir():
+            continue
+        for sub in sorted(root_path.iterdir(), key=lambda p: p.name.lower()):
+            if not sub.is_dir() or sub.name.startswith(".") or sub.name in EXCLUDED_SCAN_DIRS:
+                continue
+            ent = inspect_dir(origin, sub, False, False, idx)
+            local_groups.setdefault(str(ent["norm_key"]), []).append(ent)
+
+    protected_resolved: set[Path] = set()
+    kept_masters: List[str] = []
+    deleted_items: List[str] = []
+
+    # 1. Deduplicate within central-ai-skills repo (keep most complete root master)
+    for norm_key, grp in sorted(repo_groups.items()):
+        ranked = sorted(
+            grp,
+            key=lambda e: (1 if e["has_doc"] else 0, 1 if e["is_repo_root"] else 0, int(e["doc_len"]), -int(e["priority"])),
+            reverse=True,
+        )
+        master = ranked[0]
+        try:
+            protected_resolved.add(Path(master["path"]).resolve())
+        except OSError:
+            pass
+        if len(ranked) > 1:
+            kept_masters.append(f"{master['name']} -> {master['display']} ({master['origin']})")
+            for dup in ranked[1:]:
+                ok, how = _safe_remove_duplicate(Path(dup["path"]), protected_resolved)
+                if ok:
+                    deleted_items.append(f"{dup['name']} -> {dup['display']} ({dup['origin']}, {how})")
+
+    # 2. Deduplicate across local system skill directories (keep at most 1 highest-priority local master)
+    for norm_key, grp in sorted(local_groups.items()):
+        ranked = sorted(
+            grp,
+            key=lambda e: (
+                0 if e["is_symlink"] else 1,
+                1 if e["has_doc"] else 0,
+                int(e["doc_len"]),
+                -int(e["priority"]),
+            ),
+            reverse=True,
+        )
+        # If cloud repo already owns the master, prefer highest-priority local binding (smallest priority index)
+        if norm_key in repo_groups:
+            ranked = sorted(grp, key=lambda e: int(e["priority"]))
+        local_master = ranked[0]
+        try:
+            protected_resolved.add(Path(local_master["path"]).resolve())
+        except OSError:
+            pass
+        if len(ranked) > 1:
+            if norm_key in repo_groups:
+                cloud_m = repo_groups[norm_key][0]
+                kept_masters.append(
+                    f"{cloud_m['name']} -> 雲端主版 {cloud_m['display']} ＋ 本機唯一掛載 {local_master['display']} ({local_master['origin']})"
+                )
+            else:
+                kept_masters.append(f"{local_master['name']} -> {local_master['display']} ({local_master['origin']})")
+            for dup in ranked[1:]:
+                ok, how = _safe_remove_duplicate(Path(dup["path"]), protected_resolved)
+                if ok:
+                    deleted_items.append(f"{dup['name']} -> {dup['display']} ({dup['origin']}, {how})")
+
+    # 3. Secondary confirmation: redundant tiny stub `skills/reverse-engineer` when full `reverse-engineering` exists
+    if "reverseengineering" in local_groups and "reverseengineer" in repo_groups:
+        for stub in repo_groups["reverseengineer"]:
+            if int(stub["doc_lines"]) <= 15 and str(stub["name"]) == "reverse-engineer":
+                ok, how = _safe_remove_duplicate(Path(stub["path"]), protected_resolved)
+                if ok:
+                    deleted_items.append(f"{stub['name']} -> {stub['display']} (逆向工程 9 行冗餘存根，主版為 reverse-engineering, {how})")
+
+    print("\n=== ✅ 保留唯一主版清單 ===")
+    if not kept_masters:
+        print("  - （目前無重複群組，既有技能均已為唯一主版）")
+    for item in kept_masters:
+        print(f"  - {item}")
+
+    print("\n=== 🗑️ 已直接刪除冗餘副本清單 ===")
+    if not deleted_items:
+        print("  - （無待刪除重複副本）")
+    for item in deleted_items:
+        print(f"  - {item}")
+
+    # 4. Auto-refresh dual dashboard & SKILL_INDEX.md and verify dup_cnt == 0
+    ok, detail = regenerate_dashboard()
+    print("\n=== 🔄 面板與索引刷新結果 ===")
+    print(detail)
+    if not ok:
+        return 1
+
+    skill_idx = GC_DIR / "SKILL_INDEX.md"
+    summary_line = ""
+    dup_zero = False
+    if skill_idx.exists():
+        for ln in skill_idx.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "Updated" in ln and "Total" in ln:
+                summary_line = ln.strip()
+                if "疑似重複 0" in ln:
+                    dup_zero = True
+                break
+
+    if summary_line:
+        print(f"\n=== 📊 最新面板統計數字 ===\n  {summary_line}")
+    if dup_zero:
+        print("✅ 驗證通過：面板「🟠 疑似重複」已正式歸零 (0)！")
+    else:
+        print("⚠️ 請核對最新 SKILL_INDEX.md，仍有殘餘重複標記。")
+
+    now = datetime.now()
+    log_path = LOGS_DIR / f"{now.strftime('%Y-%m')}.md"
+    append_line(
+        log_path,
+        f"- [{now.strftime('%Y-%m-%d %H:%M')}] [AGY-Dedup] [DEDUP-CLEAN] "
+        f"GM 核准直接刪除 {len(deleted_items)} 項重複副本，保留 {len(kept_masters)} 組主版，dup_zero={dup_zero}",
+    )
+    return 0 if dup_zero else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Ground Control 3.0 跨平台檢核、技能清查、雙 Key 切換、記憶健檢與交接信箱引擎 (無 Termux 依賴)"
+        description="Ground Control 3.0 跨平台檢核、重複清理、技能清查、雙 Key 切換、記憶健檢與交接信箱引擎 (無 Termux 依賴)"
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("dedup-clean", help="GM 核准：二次確認重複技能並直接刪除冗餘副本（軟連結防誤刪）且重建雙頁面板")
 
     p_san = sub.add_parser("skill-sanitize", help="兩階段技能資安／重複／付費／無說明檔清查與核准歸檔引擎")
     san_grp = p_san.add_mutually_exclusive_group()
@@ -1728,6 +1936,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: List[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "dedup-clean":
+        return cmd_dedup_clean()
     if args.command == "skill-sanitize":
         return cmd_skill_sanitize(execute_mode=bool(args.execute))
     if args.command == "switch-key":
