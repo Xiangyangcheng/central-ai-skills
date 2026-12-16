@@ -2,13 +2,14 @@
 """
 Ground Control Unified Cross-Platform Engine (gc_engine.py)
 - Zero Termux / Bash dependency; pure Python 3 standard library (Windows / macOS / Linux).
-- Supports Gemini Ecosystem Data Map, Maker / Checker / Approver Gate 00-07, and Handoff Outbox/Inbox:
-  - check                           : Strict READ-ONLY Checker mode outputting JSON verdict (PASS / GXX-NNN defects).
-  - audit                           : Full integrity audit + Auto-Heal + Git status inspection.
-  - handoff                         : Scan docs/handoffs/{01-inbox,02-outbox} *.md first-line STATUS tags.
-  - inbox <Agent> <TaskID> "<摘要>" : Append report to INBOX.md + logs/YYYY-MM.md, commit & push origin main.
-  - approve [TaskID]                : GM gate approval ([WAIT-GM] -> [APPROVED]).
-  - sync                            : Pull latest & display core Ground Control context.
+- Supports Gemini Ecosystem Data Map, Hindsight LESSONS_LEARNED, Archify, Maker/Checker Gate 00-07, and Handoff Outbox/Inbox:
+  - check                                         : Strict READ-ONLY Checker mode outputting JSON verdict (PASS / GXX-NNN defects).
+  - audit                                         : Full integrity audit + Auto-Heal + Git status inspection.
+  - handoff                                       : Scan docs/handoffs/{01-inbox,02-outbox} *.md first-line STATUS tags.
+  - learn "<缺陷編號>" "<問題原因>" "<永久避坑規則>" : Append resolved defect lesson into ground-control/LESSONS_LEARNED.md.
+  - inbox <Agent> <TaskID> "<摘要>"                : Append report to INBOX.md + logs/YYYY-MM.md, commit & push origin main.
+  - approve [TaskID]                              : GM gate approval ([WAIT-GM] -> [APPROVED]).
+  - sync                                          : Pull latest & display core Ground Control context.
 """
 
 from __future__ import annotations
@@ -35,11 +36,13 @@ LOGS_DIR = GC_DIR / "logs"
 HANDOFF_DIR = REPO_DIR / "docs" / "handoffs"
 HANDOFF_INBOX_DIR = HANDOFF_DIR / "01-inbox"
 HANDOFF_OUTBOX_DIR = HANDOFF_DIR / "02-outbox"
+LESSONS_FILE = GC_DIR / "LESSONS_LEARNED.md"
 
 REQUIRED_DIRS = [
     GC_DIR / "logs",
     REPO_DIR / ".antigravity",
     REPO_DIR / "skill-dashboard" / "scripts",
+    REPO_DIR / "archify",
     REPO_DIR / "_archive",
     HANDOFF_INBOX_DIR,
     HANDOFF_OUTBOX_DIR,
@@ -48,12 +51,14 @@ REQUIRED_DIRS = [
 REQUIRED_FILES = [
     GC_DIR / "data-map.md",
     GC_DIR / "MISSION.md",
+    GC_DIR / "LESSONS_LEARNED.md",
     GC_DIR / "ROLES_AND_PERMISSIONS.md",
     GC_DIR / "SYNC_PROTOCOL.md",
     GC_DIR / "GATE_PROTOCOL.md",
     GC_DIR / "STATE.md",
     GC_DIR / "INBOX.md",
     HANDOFF_DIR / "HANDOFF_TEMPLATE.md",
+    REPO_DIR / "archify" / "SKILL.md",
     REPO_DIR / "skill-dashboard" / "SKILL.md",
     REPO_DIR / "skill-dashboard" / "scripts" / "build_dashboard.py",
 ]
@@ -65,11 +70,6 @@ ENTRY_FILES = [
     REPO_DIR / "AGENTS.md",
 ]
 
-GEMINI_ENTRY_FILES = [
-    REPO_DIR / ".antigravity" / "rules.md",
-    REPO_DIR / "GEMINI.md",
-]
-
 VALID_HANDOFF_STATUSES = {
     "STATUS: DONE": "DONE",
     "STATUS: STOP": "STOP",
@@ -78,28 +78,30 @@ VALID_HANDOFF_STATUSES = {
 
 EXTERNAL_URL_RE = re.compile(r"https?://[^\s\"'<>`]+", re.IGNORECASE)
 
-DEFAULT_POINTER = """# Ground Control & Gemini 全生態雙 AI 權責分離與隔離交接規範
-每次啟動對話或執行任務時，請嚴格遵守 **母資料夾隔離原則**、**Maker / Checker / Approver 權責分離** 與 **Gate 00–07 關卡治理**：
+DEFAULT_POINTER = """# Ground Control & Gemini 全生態雙 AI 權責分離與記憶避坑規範
+每次啟動對話或執行任務時，請嚴格遵守 **母資料夾隔離原則**、**Hindsight 避坑記憶層**、**Maker / Checker / Approver 權責分離** 與 **Gate 00–07 關卡治理**：
 
 ## 1. 完整啟動讀取順序（強制）
 1. `ground-control/data-map.md`（唯一資料地圖與母資料夾隔離邊界）
 2. `ground-control/MISSION.md`（SSOT 目標、無 Termux 依賴與 4GB RAM 筆電防崩潰底線）
-3. `ground-control/GATE_PROTOCOL.md`（Gate 00–07 關卡、Maker / Checker / Approver 權責與 `GXX-NNN` 缺陷追責；同步參照 `ground-control/ROLES_AND_PERMISSIONS.md`）
-4. `ground-control/STATE.md`（雲端派工看板）
-5. `ground-control/INBOX.md`（本地回報收件匣）
-6. `ground-control/SKILL_INDEX.md`（全生態唯讀技能總表）
+3. `ground-control/LESSONS_LEARNED.md`（長期避坑與反思記憶庫：環境事實、歷史教訓與強制護欄）
+4. `ground-control/GATE_PROTOCOL.md`（Gate 00–07 關卡、Maker / Checker / Approver 權責與 `GXX-NNN` 缺陷追責；同步參照 `ground-control/ROLES_AND_PERMISSIONS.md`）
+5. `ground-control/STATE.md`（雲端派工看板）
+6. `ground-control/INBOX.md`（本地回報收件匣）
+7. `ground-control/SKILL_INDEX.md`（全生態唯讀技能總表，涵蓋 `skill-dashboard` 與 `archify` 等技能）
 
-## 2. 權責分離與跨代理非同步交接規範
-- **Maker（本地 AGY）**：負責 Gate 01–05 規格確認、Gate 06 程式碼實作、Gate 07 實測證據蒐集。**嚴禁自行核發最終 `PASS` 裁決**，遇 `[WAIT-GM]` 必須暫停。
+## 2. 權責分離、記憶沉澱與跨代理交接規範
+- **Maker（本地 AGY）**：負責 Gate 01–05 規格確認、Gate 06 程式碼與架構圖實作（單檔零依賴 HTML5 + 內嵌 SVG、跨平台 Python）、Gate 07 實測證據蒐集。**嚴禁自行核發最終 `PASS` 裁決**，遇 `[WAIT-GM]` 必須暫停。
 - **Checker（唯讀監工／獨立審查行程／Gemini CLI 唯讀模式）**：僅以唯讀權限審查工作樹變更，針對違規項開立 `GXX-NNN` 缺陷並跨輪追蹤至 `RESOLVED` 才輸出 JSON `PASS` 裁決。
 - **Approver（人類 GM）**：審閱獲 `PASS` 結果並執行 `approve` 或 PR 簽核。
-- **強制交接回件（Outbox）**：本地 AGY 每次完成任務後，必須依照 `docs/handoffs/HANDOFF_TEMPLATE.md` 在 `docs/handoffs/02-outbox/` 產出交接 `.md` 檔，且**第一行必須為 `STATUS: DONE`、`STATUS: STOP` 或 `STATUS: WAIT-GM`**。
+- **經驗沉澱（Hindsight Learn）**：每次修復 `GXX-NNN` 缺陷後，須執行 `python ground-control/gc_engine.py learn "<缺陷編號>" "<問題原因>" "<永久避坑規則>"` 寫入 `LESSONS_LEARNED.md`。
+- **強制交接回件（Outbox）**：本地 AGY 每次完成任務後，必須依照 `docs/handoffs/HANDOFF_TEMPLATE.md` 於 `docs/handoffs/02-outbox/` 產出交接 `.md` 檔，且**第一行必須為 `STATUS: DONE`、`STATUS: STOP` 或 `STATUS: WAIT-GM`**。
 
 ## 3. 完工全自動一條龍（面板刷新 ＋ 唯讀審查 ＋ 交接掃描 ＋ 推送上雲）
 1. `python skill-dashboard/scripts/build_dashboard.py`（唯讀刷新 `skill-dashboard.html` 與 `ground-control/SKILL_INDEX.md`）
 2. `python ground-control/gc_engine.py check`（Checker 唯讀監工審查，確認零外連與 JSON `PASS`）
-3. `python ground-control/gc_engine.py handoff`（掃描 `docs/handoffs/01-inbox` 與 `02-outbox` 首行狀態）
-4. `python ground-control/gc_engine.py audit`（全面體檢與自動除錯）
+3. `python ground-control/gc_engine.py audit`（全面體檢與自動除錯）
+4. `python ground-control/gc_engine.py handoff`（掃描 `docs/handoffs/01-inbox` 與 `02-outbox` 首行狀態）
 5. `python ground-control/gc_engine.py inbox "AGY-Maker" "<任務編號>" "<自檢與 Checker PASS 摘要>"`（寫入收件匣、歸檔月誌並推送 `origin main`，嚴禁 `git push --force`）
 """
 
@@ -111,7 +113,7 @@ DEFAULT_STATE = """# CURRENT GROUND STATE
 - （尚無進行中派工）
 
 ## 📌 下一步交接指令 (Next Action Prompt)
-> 請先依序讀取 data-map.md、MISSION.md、GATE_PROTOCOL.md、STATE.md、INBOX.md 與 SKILL_INDEX.md。
+> 請先依序讀取 data-map.md、MISSION.md、LESSONS_LEARNED.md、GATE_PROTOCOL.md、STATE.md、INBOX.md 與 SKILL_INDEX.md。
 """
 
 DEFAULT_INBOX = """# PM INBOX (本機執行官回報收件匣)
@@ -212,6 +214,47 @@ def scan_handoff_boxes() -> Dict[str, object]:
     return {"totals": totals, "boxes": boxes}
 
 
+def cmd_learn(defect_id: str, root_cause: str, guardrail: str) -> int:
+    """Append a resolved defect lesson into the Experiences section of LESSONS_LEARNED.md."""
+    now = datetime.now()
+    now_str = now.strftime("%Y-%m-%d %H:%M")
+    ym_str = now.strftime("%Y-%m")
+    lesson_line = f"- [{now_str}] [{defect_id}] 原因：{root_cause} ｜ 避坑規則：{guardrail}"
+
+    if not LESSONS_FILE.exists():
+        LESSONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        LESSONS_FILE.write_text(
+            "# LESSONS LEARNED: 長期避坑與反思記憶庫 (Hindsight Memory Layer)\n\n"
+            "## 1. 環境事實 (Facts)\n\n"
+            "## 2. 歷史經驗教訓 (Experiences)\n"
+            f"{lesson_line}\n\n"
+            "## 3. 強制避坑規則 (Guardrails)\n",
+            encoding="utf-8",
+        )
+    else:
+        lines = LESSONS_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
+        insert_idx = None
+        for idx, ln in enumerate(lines):
+            if ln.strip().startswith("## 3."):
+                insert_idx = idx
+                break
+        if insert_idx is not None:
+            while insert_idx > 0 and lines[insert_idx - 1].strip() == "":
+                insert_idx -= 1
+            lines.insert(insert_idx, lesson_line)
+            if insert_idx + 1 < len(lines) and lines[insert_idx + 1].strip() != "":
+                lines.insert(insert_idx + 1, "")
+            LESSONS_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        else:
+            append_line(LESSONS_FILE, lesson_line)
+
+    log_path = LOGS_DIR / f"{ym_str}.md"
+    append_line(log_path, f"- [{now_str}] [Hindsight-Learn] [{defect_id}] {root_cause} -> {guardrail}")
+    print(f"🧠 已將經驗寫入記憶庫：{LESSONS_FILE.relative_to(REPO_DIR)}")
+    print(f"   {lesson_line}")
+    return 0
+
+
 def cmd_handoff() -> int:
     """Scan docs/handoffs/01-inbox and 02-outbox *.md first-line status markers."""
     data = scan_handoff_boxes()
@@ -259,7 +302,7 @@ def cmd_check() -> int:
     # Check 1 (G00-001): All REQUIRED_FILES exist and are non-empty
     missing_core = [str(p.relative_to(REPO_DIR)) for p in REQUIRED_FILES if not p.exists() or p.stat().st_size == 0]
     if missing_core:
-        add_defect("G00-001", "Gate 00", "HIGH", ", ".join(missing_core), "缺失或空白的核心治理／資料地圖／交接範本檔案")
+        add_defect("G00-001", "Gate 00", "HIGH", ", ".join(missing_core), "缺失或空白的核心治理／記憶庫／技能必要檔案")
     else:
         checks_passed += 1
 
@@ -275,17 +318,27 @@ def cmd_check() -> int:
     else:
         checks_passed += 1
 
-    # Check 3 (G01-001): Four unified entry files contain Gate 00-07 + Maker/Checker + Gemini data-map/outbox
-    base_tokens = ["MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md", "Maker", "Checker"]
-    gemini_extra_tokens = ["data-map.md", "SKILL_INDEX.md", "docs/handoffs/02-outbox/"]
+    # Check 3 (G01-001): All 4 unified entry files contain data-map, LESSONS_LEARNED, Gate 00-07, Maker/Checker, Outbox
+    required_tokens = [
+        "data-map.md",
+        "MISSION.md",
+        "LESSONS_LEARNED.md",
+        "ROLES_AND_PERMISSIONS.md",
+        "GATE_PROTOCOL.md",
+        "STATE.md",
+        "INBOX.md",
+        "SKILL_INDEX.md",
+        "docs/handoffs/02-outbox/",
+        "Maker",
+        "Checker",
+    ]
     bad_entries: List[str] = []
     for ef in ENTRY_FILES:
         if not ef.exists() or ef.stat().st_size == 0:
             bad_entries.append(str(ef.relative_to(REPO_DIR)))
             continue
         txt = ef.read_text(encoding="utf-8", errors="replace")
-        tokens = base_tokens + (gemini_extra_tokens if ef in GEMINI_ENTRY_FILES else [])
-        if not all(tok in txt for tok in tokens):
+        if not all(tok in txt for tok in required_tokens):
             bad_entries.append(str(ef.relative_to(REPO_DIR)))
     if bad_entries:
         add_defect(
@@ -293,15 +346,15 @@ def cmd_check() -> int:
             "Gate 01",
             "HIGH",
             ", ".join(bad_entries),
-            "入口規範檔缺失或未完整寫入 data-map / Gate 00–07 / Maker-Checker / 交接回件規範",
+            "入口規範檔缺失或未完整納入 data-map / LESSONS_LEARNED / Gate 00–07 / Maker-Checker / 交接規範",
         )
     else:
         checks_passed += 1
 
-    # Check 4 (G05-001): Required directories (_archive, handoffs/01-inbox, handoffs/02-outbox, etc.)
+    # Check 4 (G05-001): Required directories (_archive, archify, handoffs/01-inbox, handoffs/02-outbox, etc.)
     missing_dirs = [str(d.relative_to(REPO_DIR)) for d in REQUIRED_DIRS if not d.is_dir()]
     if missing_dirs:
-        add_defect("G05-001", "Gate 05", "HIGH", ", ".join(missing_dirs), "缺失必要架構或交接信箱目錄")
+        add_defect("G05-001", "Gate 05", "HIGH", ", ".join(missing_dirs), "缺失必要架構、技能或交接信箱目錄")
     else:
         checks_passed += 1
 
@@ -321,18 +374,25 @@ def cmd_check() -> int:
     else:
         checks_passed += 1
 
-    # Check 6 (G06-002): Dashboard outputs integrity
+    # Check 6 (G06-002): Dashboard outputs integrity (and archify presence in SKILL_INDEX.md)
     html_file = REPO_DIR / "skill-dashboard.html"
     index_file = GC_DIR / "SKILL_INDEX.md"
     html_txt = html_file.read_text(encoding="utf-8", errors="replace") if html_file.exists() else ""
     idx_txt = index_file.read_text(encoding="utf-8", errors="replace") if index_file.exists() else ""
-    if not (html_file.exists() and index_file.exists() and "</html>" in html_txt and "const SKILLS =" in html_txt and "OMNI-AI SKILL INDEX" in idx_txt):
+    if not (
+        html_file.exists()
+        and index_file.exists()
+        and "</html>" in html_txt
+        and "const SKILLS =" in html_txt
+        and "OMNI-AI SKILL INDEX" in idx_txt
+        and "archify" in idx_txt
+    ):
         add_defect(
             "G06-002",
             "Gate 06",
             "HIGH",
             "skill-dashboard.html, ground-control/SKILL_INDEX.md",
-            "技能面板或低 Token 索引檔缺失或結構不完整（請先執行 build_dashboard.py）",
+            "技能面板或低 Token 索引檔缺失、結構殘缺或尚未納入 archify（請先執行 build_dashboard.py）",
         )
     else:
         checks_passed += 1
@@ -449,8 +509,17 @@ def cmd_audit() -> int:
             failed.append(f"缺失必要核心檔案: {rel}")
 
     # 3. Four unified entry pointer files + Auto-Heal
-    base_refs = ["MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md"]
-    gemini_refs = ["data-map.md", "SKILL_INDEX.md", "docs/handoffs/02-outbox/"]
+    required_refs = [
+        "data-map.md",
+        "MISSION.md",
+        "LESSONS_LEARNED.md",
+        "ROLES_AND_PERMISSIONS.md",
+        "GATE_PROTOCOL.md",
+        "STATE.md",
+        "INBOX.md",
+        "SKILL_INDEX.md",
+        "docs/handoffs/02-outbox/",
+    ]
     for ef in ENTRY_FILES:
         rel = ef.relative_to(REPO_DIR)
         needs_heal = False
@@ -458,8 +527,7 @@ def cmd_audit() -> int:
             needs_heal = True
         else:
             txt = ef.read_text(encoding="utf-8", errors="replace")
-            refs = base_refs + (gemini_refs if ef in GEMINI_ENTRY_FILES else [])
-            if not all(ref in txt for ref in refs):
+            if not all(ref in txt for ref in required_refs):
                 needs_heal = True
         if needs_heal:
             ef.parent.mkdir(parents=True, exist_ok=True)
@@ -489,11 +557,17 @@ def cmd_audit() -> int:
         html_txt = html_file.read_text(encoding="utf-8", errors="replace")
         idx_txt = index_file.read_text(encoding="utf-8", errors="replace")
         has_ext = bool(EXTERNAL_URL_RE.search(html_txt))
-        if "</html>" in html_txt and "const SKILLS =" in html_txt and "OMNI-AI SKILL INDEX" in idx_txt and not has_ext:
+        if (
+            "</html>" in html_txt
+            and "const SKILLS =" in html_txt
+            and "OMNI-AI SKILL INDEX" in idx_txt
+            and "archify" in idx_txt
+            and not has_ext
+        ):
             dashboard_ok = True
 
     if dashboard_ok:
-        passed.append("面板與索引產物正常（離線零外部連結）: skill-dashboard.html & ground-control/SKILL_INDEX.md")
+        passed.append("面板與索引產物正常（含 archify 且離線零外連）: skill-dashboard.html & ground-control/SKILL_INDEX.md")
     else:
         ok, detail = regenerate_dashboard()
         if ok:
@@ -652,7 +726,15 @@ def cmd_sync() -> int:
     if (REPO_DIR / ".git").exists():
         run_git(["pull", "--rebase", "origin", "main"])
     print("=== GROUND CONTROL CONTEXT ===")
-    for name in ["data-map.md", "MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md"]:
+    for name in [
+        "data-map.md",
+        "MISSION.md",
+        "LESSONS_LEARNED.md",
+        "ROLES_AND_PERMISSIONS.md",
+        "GATE_PROTOCOL.md",
+        "STATE.md",
+        "INBOX.md",
+    ]:
         p = GC_DIR / name
         if p.exists():
             print(f"\n--- {name} ---")
@@ -662,22 +744,29 @@ def cmd_sync() -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Ground Control 跨平台檢核、權責分離與交接信箱引擎 (無 Termux 依賴)")
+    parser = argparse.ArgumentParser(
+        description="Ground Control 跨平台檢核、記憶沉澱、權責分離與交接信箱引擎 (無 Termux 依賴)"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("check", help="Checker 唯讀監工模式：檢查 Gate 00–07、交接規範與零外部連結並輸出 JSON 裁決")
+    sub.add_parser("check", help="Checker 唯讀監工模式：檢查 Gate 00–07、記憶庫、交接規範與零外部連結並輸出 JSON 裁決")
     sub.add_parser("audit", help="全面體檢核心檔案、入口檔、交接信箱、面板產物與 Git 狀態並自動修復")
     sub.add_parser("handoff", help="掃描 docs/handoffs/01-inbox 與 02-outbox 所有 .md 首行 STATUS 狀態並輸出統計")
 
+    p_learn = sub.add_parser("learn", help="將 GXX-NNN 修復經驗自動寫入 LESSONS_LEARNED.md 歷史經驗教訓區塊")
+    p_learn.add_argument("defect_id", help="缺陷編號，例如 G06-003")
+    p_learn.add_argument("root_cause", help="問題根因描述")
+    p_learn.add_argument("guardrail", help="永久避坑規則")
+
     p_inbox = sub.add_parser("inbox", help="附加執行回報至 INBOX.md 與當月日誌並推送 origin main")
-    p_inbox.add_argument("agent", help="執行代理名稱，例如 AGY-Gemini-Eco")
-    p_inbox.add_argument("task_id", help="任務編號，例如 GEMINI-ECO-UPGRADE")
+    p_inbox.add_argument("agent", help="執行代理名稱，例如 AGY-Maker")
+    p_inbox.add_argument("task_id", help="任務編號，例如 ALL-IN-UPGRADE")
     p_inbox.add_argument("summary", help="執行結果摘要")
 
     p_approve = sub.add_parser("approve", help="GM 核准放行 STATE.md 內之 [WAIT-GM] 任務")
     p_approve.add_argument("task_id", nargs="?", default=None, help="選填：指定核准的任務編號")
 
-    sub.add_parser("sync", help="拉取最新進度並輸出核心治理與資料地圖檔案")
+    sub.add_parser("sync", help="拉取最新進度並輸出核心治理、記憶庫與資料地圖檔案")
     return parser
 
 
@@ -689,6 +778,8 @@ def main(argv: List[str] | None = None) -> int:
         return cmd_audit()
     if args.command == "handoff":
         return cmd_handoff()
+    if args.command == "learn":
+        return cmd_learn(args.defect_id, args.root_cause, args.guardrail)
     if args.command == "inbox":
         return cmd_inbox(args.agent, args.task_id, args.summary)
     if args.command == "approve":

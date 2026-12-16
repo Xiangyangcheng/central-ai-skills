@@ -1,9 +1,10 @@
 # OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)
-> **Updated**: 2026-12-16 12:19 | **Total**: 82 (自訂 74 / 系統 8 / 疑似重複 9)
+> **Updated**: 2026-12-16 12:40 | **Total**: 83 (自訂 75 / 系統 8 / 疑似重複 10)
 > **鐵律**: 全程唯讀不刪改任何檔案（清理須經人工確認並移至 `_archive/`）；查無真實日誌時使用次數一律標示「未知」。
 
 | 技能名稱 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `archify` | 自訂技能 (Central) | 影音多媒體 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權、免 API Key 的系統架構視覺化技能。當使用者要求「畫出系統架構圖」、「生成一頁式架構 |
 | `data` | 自訂技能 (Central) | 程式開發 | 🔴 缺說明檔 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
 | `manifest` | 自訂技能 (Central) | 程式開發 | 🔴 缺說明檔 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
 | `memory` | 自訂技能 (Central) | 程式開發 | 🔴 缺說明檔 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
@@ -16,7 +17,7 @@
 | `youtube-agent-builder` | 自訂技能 (Central) | 影音多媒體 | 🟢 正常 | 需Key | 未知 | 賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並 |
 | `all-in-one-memory-master` | 自訂技能 (Central/skills) | 其他工具 | 🟢 正常 | 需付費 | 未知 | 1. **優先讀 (Read First)**：任何任務開始前，必須優先讀取 `~/central-ai-sk |
 | `anthropic-skills` | 自訂技能 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 套用官方標準技能設計與結構化文件處理規範（支援 Markdown、試算表與 PDF 結構化萃取）。 |
-| `archify` | 自訂技能 (Central/skills) | 程式開發 | 🟡 缺完整簡介 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
+| `archify` | 自訂技能 (Central/skills) | 程式開發 | 🟠 疑似重複 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
 | `auto-verify-deliver` | 自訂技能 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 在計畫確認後，自動連續執行程式碼與測試；同步在當前目錄建立 CHECKLIST.md 檢查表，透過實際運行結果 |
 | `autoharness` | 自訂技能 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 在執行自動化任務外圍建立安全檢查閘門（輸入格式檢查、輸出結果驗證、失敗自動回滾），防止 AI 誤改正常檔案。 |
 | `billion-context` | 自訂技能 (Central/skills) | 其他工具 | 🟢 正常 | 需Key | 未知 | 長對話上下文壓縮與記憶提煉技術：將冗長日誌與文件濃縮為高密度摘要，節省 Token 並防止記憶遺忘。 |
