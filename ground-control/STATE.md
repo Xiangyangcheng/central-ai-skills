@@ -3,6 +3,7 @@
 - **Last Sync**: `2026-12-15 23:08` by `System-Optimizer`
 
 ## 🎯 進行中任務 (In-Progress)
+- [ ] **[SANITIZE-CLEANUP] [APPROVED] 核准技能清查歸檔計畫（白名單保留：data,docs,manifest,memory,rules,sources,workflows｜預計移至 _archive/：skills/archify,skills/copilot-fetch-x,skills/copilot-youtube-transcript,skills/context-compression,skills/memory-defrag,skills/project-memory）** | 負責人: `GM` | 狀態: 請審閱 docs/handoffs/02-outbox/SKILL_SANITIZE_REPORT.md 後執行 approve SANITIZE-CLEANUP
 - [ ] **[GC-04] [APPROVED] 驗證雙軌收件匣與 GM 確認閘門全流程** | 負責人: `Local-CLI` | 狀態: 等待 GM 執行 gca 核准
 
 ## 🚧 阻塞與待決事項 (Blockers / Decisions)
