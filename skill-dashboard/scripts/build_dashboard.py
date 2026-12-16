@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """
-Omni-AI Skill Dashboard Builder (GitHub Pages Dual-Sync / MIT / Zero-Dependency / Cross-Platform)
+Omni-AI Skill Dashboard Builder (Symlink SSOT / GitHub Pages Dual-Sync / MIT / Zero-Dependency / Cross-Platform)
 - Strictly Read-Only scanning across Windows, macOS, and Linux via pathlib.
+- Symlink SSOT Deduplication:
+  When local skill roots (~/.gemini/skills, ~/.claude/skills, ~/.codex/skills, ~/.agents/skills, etc.)
+  or individual skill items symlink to ~/central-ai-skills/skills (or inside central-ai-skills),
+  they are merged into a SINGLE card tagged `🔗 跨端同步（Gemini / Claude / Codex / Agents 共用）`
+  with ZERO duplicate cards and ZERO false `🟠 疑似重複` warnings.
 - Privacy protection: automatically masks local home directory / username paths as `~/...`.
 - Zero hallucination: usage_count is always "未知" when no real execution log exists.
 - Zero external asset loading: all CSS & JS inline, no external CDN/fonts/frameworks.
 - Outputs:
-  1. <repo>/index.html                (GitHub Pages single-page portal)
-  2. <repo>/skill-dashboard.html      (Identical local/offline sandbox copy)
-  3. <repo>/ground-control/SKILL_INDEX.md (Low-token shared index)
+  1. <repo>/index.html                     (GitHub Pages single-page portal)
+  2. <repo>/skill-dashboard.html           (Identical local/offline sandbox copy)
+  3. <repo>/ground-control/SKILL_INDEX.md  (Low-token shared index)
+  4. <repo>/manifest/skills.json           (Unified machine-readable skills manifest)
 """
 
 from __future__ import annotations
@@ -90,16 +96,9 @@ USER_PATH_PATTERNS = [
 
 
 def mask_local_path(path: Path) -> str:
-    """Mask local home directory and OS username so public GitHub Pages never leaks personal paths."""
-    home = Path.home()
-    try:
-        rel = path.resolve().relative_to(home.resolve())
-        return "~/" + rel.as_posix()
-    except Exception:
-        pass
-
+    """Mask local home directory and OS username WITHOUT leaking personal paths."""
     raw = path.as_posix()
-    home_posix = home.as_posix().rstrip("/")
+    home_posix = Path.home().as_posix().rstrip("/")
     if home_posix and raw.startswith(home_posix):
         return "~" + raw[len(home_posix):]
     for pat in USER_PATH_PATTERNS:
@@ -118,11 +117,26 @@ def sanitize_text_privacy(text: str) -> str:
     return out
 
 
-def get_scan_targets(repo_dir: Path) -> Tuple[List[Tuple[str, Path, bool]], List[Tuple[str, Path]]]:
+def safe_resolve(path: Path) -> Path:
+    try:
+        return path.resolve()
+    except OSError:
+        return path
+
+
+def is_within(path: Path, parent: Path) -> bool:
+    try:
+        path.relative_to(parent)
+        return True
+    except ValueError:
+        return False
+
+
+def get_scan_targets(repo_dir: Path) -> Tuple[List[Tuple[str, Path, bool]], List[Tuple[str, str, Path]]]:
     """
     Returns:
       - cloud_repo_dirs: (label, path, is_repo_root)
-      - local_dirs: (label, path)
+      - local_dirs: (agent_short_name, origin_label, path)
     """
     home = Path.home()
     cloud_repo_dirs: List[Tuple[str, Path, bool]] = [
@@ -132,13 +146,13 @@ def get_scan_targets(repo_dir: Path) -> Tuple[List[Tuple[str, Path, bool]], List
     if nested_central_skills.exists() and nested_central_skills.is_dir():
         cloud_repo_dirs.append(("雲端倉庫 (Central/skills)", nested_central_skills, False))
 
-    local_dirs: List[Tuple[str, Path]] = [
-        ("本機技能 (Gemini)", home / ".gemini" / "skills"),
-        ("本機技能 (Claude)", home / ".claude" / "skills"),
-        ("本機技能 (Codex)", home / ".codex" / "skills"),
-        ("本機技能 (Muse)", home / ".muse" / "skills"),
-        ("本機技能 (Agents)", home / ".agents" / "skills"),
-        ("本機技能 (Antigravity)", home / ".antigravity" / "skills"),
+    local_dirs: List[Tuple[str, str, Path]] = [
+        ("Gemini", "本機技能 (Gemini)", home / ".gemini" / "skills"),
+        ("Claude", "本機技能 (Claude)", home / ".claude" / "skills"),
+        ("Codex", "本機技能 (Codex)", home / ".codex" / "skills"),
+        ("Agents", "本機技能 (Agents)", home / ".agents" / "skills"),
+        ("Muse", "本機技能 (Muse)", home / ".muse" / "skills"),
+        ("Antigravity", "本機技能 (Antigravity)", home / ".antigravity" / "skills"),
     ]
     return cloud_repo_dirs, local_dirs
 
@@ -168,14 +182,24 @@ def extract_description(raw_text: str) -> str:
             continue
         if s.lower().startswith("description:"):
             val = s.split(":", 1)[1].strip().strip("\"'")
-            if val:
+            if val and val not in {">", ">-", "|", "|-"}:
                 return sanitize_text_privacy(val)[:120]
+            if val in {">", ">-", "|", "|-"}:
+                block_parts = []
+                for next_ln in lines[idx + 1 :]:
+                    if next_ln.startswith(" ") or next_ln.startswith("\t"):
+                        block_parts.append(next_ln.strip())
+                    else:
+                        break
+                joined = " ".join(block_parts).strip()
+                if joined:
+                    return sanitize_text_privacy(joined)[:120]
 
     for line in lines:
         s = line.strip()
         if not s or s.startswith("#") or s.startswith("---") or s.startswith(">"):
             continue
-        if ":" in s and s.split(":", 1)[0].strip().lower() in {"name", "license", "version", "author"}:
+        if ":" in s and s.split(":", 1)[0].strip().lower() in {"name", "license", "version", "author", "priority"}:
             continue
         if len(s) > 8:
             return sanitize_text_privacy(s)[:100]
@@ -189,12 +213,24 @@ def build_cloud_prompt(repo_rel_folder: str) -> str:
     )
 
 
-def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
-    """Read-only scan of cloud repo skills and local system skill directories."""
+def format_cross_sync_label(shared_agents: List[str]) -> str:
+    if not shared_agents:
+        return ""
+    return f"🔗 跨端同步（{' / '.join(shared_agents)} 共用）"
+
+
+def scan_skills(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], List[str]]:
+    """
+    Read-only scan of cloud repo skills and local system skill directories.
+    Returns (skills, ssot_linked_agents).
+    """
     skills: List[Dict[str, object]] = []
     by_norm_cloud: Dict[str, Dict[str, object]] = {}
-    seen_all: Dict[str, str] = {}
+    by_resolved_path: Dict[Path, Dict[str, object]] = {}
+    seen_all_physical: Dict[str, Tuple[str, Path]] = {}
 
+    repo_resolved = safe_resolve(repo_dir)
+    central_skills_resolved = safe_resolve(repo_dir / "skills")
     cloud_repo_dirs, local_dirs = get_scan_targets(repo_dir)
 
     def inspect_entry(
@@ -215,6 +251,11 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
             except OSError:
                 raw_text = ""
 
+        try:
+            file_count = sum(1 for f in item.rglob("*") if f.is_file())
+        except OSError:
+            file_count = 0
+
         desc = extract_description(raw_text)
         low_text = (item.name + " " + raw_text).lower()
         free_disclaimer = ("免 key" in low_text or "免api key" in low_text or "免 api key" in low_text)
@@ -231,10 +272,11 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
             health = "yellow"
             health_label = "🟡 缺完整簡介"
 
+        resolved_item = safe_resolve(item)
         if in_cloud:
             try:
-                rel_folder = item.resolve().relative_to(repo_dir.resolve()).as_posix()
-            except Exception:
+                rel_folder = resolved_item.relative_to(repo_resolved).as_posix()
+            except ValueError:
                 rel_folder = item.name
             masked_cli_path = f"{rel_folder}/SKILL.md"
         else:
@@ -248,7 +290,10 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
             "is_system": in_local and not in_cloud,
             "in_cloud": in_cloud,
             "in_local": in_local,
+            "shared_agents": [],
+            "cross_sync_label": "",
             "local_paths": [masked_cli_path] if in_local else [],
+            "files": file_count,
             "category": category,
             "desc": desc,
             "health": health,
@@ -257,11 +302,13 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
             "needs_key": needs_key,
             "needs_paid": needs_paid,
             "usage_count": "未知",
+            "raw_url": f"{RAW_BASE_URL}/{rel_folder}/SKILL.md" if in_cloud else "",
             "cloud_cmd": build_cloud_prompt(rel_folder),
             "cli_cmd": f"請讀取 {masked_cli_path} 並執行任務",
+            "_resolved": resolved_item,
         }
 
-    # 1. Scan central-ai-skills cloud repo skills first
+    # 1. Scan central-ai-skills cloud repo skills first (SSOT)
     for label, root_path, is_repo_root in cloud_repo_dirs:
         if not root_path.exists() or not root_path.is_dir():
             continue
@@ -281,82 +328,163 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> List[Dict[str, object]]:
                 continue
 
             entry = inspect_entry(label, item, in_cloud=True, in_local=False, is_repo_root=is_repo_root)
+            resolved_item = entry["_resolved"]
             norm_key = item.name.lower().replace("-", "").replace("_", "")
-            if norm_key in seen_all:
-                entry["health"] = "orange"
-                entry["health_label"] = "🟠 疑似重複"
-                entry["dup_of"] = seen_all[norm_key]
+
+            # Same physical directory symlinked inside repo -> merge silently
+            if resolved_item in by_resolved_path:
+                continue
+
+            if norm_key in seen_all_physical:
+                prev_origin, prev_res = seen_all_physical[norm_key]
+                if prev_res != resolved_item:
+                    entry["health"] = "orange"
+                    entry["health_label"] = "🟠 疑似重複"
+                    entry["dup_of"] = prev_origin
             else:
-                seen_all[norm_key] = f"{label}:{item.name}"
+                seen_all_physical[norm_key] = (f"{label}:{item.name}", resolved_item)
                 by_norm_cloud[norm_key] = entry
+            by_resolved_path[resolved_item] = entry
             skills.append(entry)
 
-    # 2. Scan local system skill directories (masking home/username paths)
-    seen_local: Dict[str, str] = {}
-    for label, root_path in local_dirs:
+    # 2. Scan local agent skill directories with Symlink SSOT awareness
+    ssot_linked_agents: List[str] = []
+    seen_local_physical: Dict[str, Tuple[str, Path]] = {}
+
+    def attach_shared_agent(target_entry: Dict[str, object], agent_name: str, masked_path: str) -> None:
+        target_entry["in_local"] = True
+        agents = target_entry["shared_agents"]
+        if isinstance(agents, list) and agent_name not in agents:
+            agents.append(agent_name)
+        target_entry["cross_sync_label"] = format_cross_sync_label(agents)
+        lpaths = target_entry["local_paths"]
+        if isinstance(lpaths, list) and masked_path not in lpaths:
+            lpaths.append(masked_path)
+
+    for agent_name, label, root_path in local_dirs:
         if not root_path.exists() or not root_path.is_dir():
             continue
+
+        root_resolved = safe_resolve(root_path)
+        root_is_ssot_symlink = (
+            root_path.is_symlink()
+            and (root_resolved == central_skills_resolved or is_within(root_resolved, repo_resolved))
+        )
+        if root_is_ssot_symlink:
+            if agent_name not in ssot_linked_agents:
+                ssot_linked_agents.append(agent_name)
+            # Merge all skills hosted under that resolved SSOT root directly into their single cloud card
+            for s in skills:
+                s_res = s["_resolved"]
+                if isinstance(s_res, Path) and is_within(s_res, root_resolved):
+                    attach_shared_agent(s, agent_name, mask_local_path(root_path / str(s["name"]) / "SKILL.md"))
+            continue
+
         try:
             entries = sorted(root_path.iterdir(), key=lambda p: p.name.lower())
         except OSError:
             continue
+
         for item in entries:
             if not item.is_dir() or item.name.startswith(".") or item.name in EXCLUDED_DIRS:
                 continue
 
+            resolved_item = safe_resolve(item)
             norm_key = item.name.lower().replace("-", "").replace("_", "")
             masked_path = mask_local_path(item / "SKILL.md")
 
-            # If already exists in central cloud repo, upgrade cloud card to dual-badge (雲端可用 + 本機已安裝)
-            if norm_key in by_norm_cloud:
-                cloud_entry = by_norm_cloud[norm_key]
-                cloud_entry["in_local"] = True
-                lpaths = cloud_entry["local_paths"]
-                if isinstance(lpaths, list) and masked_path not in lpaths:
-                    lpaths.append(masked_path)
-                if norm_key in seen_local:
-                    # Also flag if duplicated across multiple local directories
-                    dup_entry = inspect_entry(label, item, in_cloud=True, in_local=True, is_repo_root=False)
-                    dup_entry["health"] = "orange"
-                    dup_entry["health_label"] = "🟠 疑似重複"
-                    dup_entry["dup_of"] = seen_local[norm_key]
-                    skills.append(dup_entry)
-                else:
-                    seen_local[norm_key] = f"{label}:{item.name}"
+            # Case A: Symlink points directly to an already-indexed cloud or local skill -> merge cleanly!
+            if resolved_item in by_resolved_path:
+                attach_shared_agent(by_resolved_path[resolved_item], agent_name, masked_path)
                 continue
 
+            # Case B: Item symlink points anywhere inside ~/central-ai-skills/skills -> merge by norm_key!
+            if (item.is_symlink() or is_within(resolved_item, central_skills_resolved)) and norm_key in by_norm_cloud:
+                attach_shared_agent(by_norm_cloud[norm_key], agent_name, masked_path)
+                continue
+
+            # Case C: Non-symlink local copy matching a cloud skill
+            if norm_key in by_norm_cloud:
+                attach_shared_agent(by_norm_cloud[norm_key], agent_name, masked_path)
+                if norm_key in seen_local_physical:
+                    prev_origin, prev_res = seen_local_physical[norm_key]
+                    if prev_res != resolved_item:
+                        dup_entry = inspect_entry(label, item, in_cloud=True, in_local=True, is_repo_root=False)
+                        dup_entry["health"] = "orange"
+                        dup_entry["health_label"] = "🟠 疑似重複"
+                        dup_entry["dup_of"] = prev_origin
+                        skills.append(dup_entry)
+                else:
+                    seen_local_physical[norm_key] = (f"{label}:{item.name}", resolved_item)
+                continue
+
+            # Case D: Local-only skill not in cloud repo
             entry = inspect_entry(label, item, in_cloud=False, in_local=True, is_repo_root=False)
-            if norm_key in seen_local:
-                entry["health"] = "orange"
-                entry["health_label"] = "🟠 疑似重複"
-                entry["dup_of"] = seen_local[norm_key]
+            attach_shared_agent(entry, agent_name, masked_path)
+            if norm_key in seen_local_physical:
+                prev_origin, prev_res = seen_local_physical[norm_key]
+                if prev_res != resolved_item:
+                    entry["health"] = "orange"
+                    entry["health_label"] = "🟠 疑似重複"
+                    entry["dup_of"] = prev_origin
             else:
-                seen_local[norm_key] = f"{label}:{item.name}"
+                seen_local_physical[norm_key] = (f"{label}:{item.name}", resolved_item)
+            by_resolved_path[resolved_item] = entry
             skills.append(entry)
 
-    return skills
+    # Strip private helper key `_resolved` before JSON serialization
+    for s in skills:
+        s.pop("_resolved", None)
+
+    return skills, ssot_linked_agents
 
 
-def build_markdown_index(skills: List[Dict[str, object]]) -> str:
+def build_manifest_json(skills: List[Dict[str, object]]) -> str:
+    """Build synchronized manifest/skills.json with Symlink SSOT cross-sync metadata."""
+    manifest = []
+    for s in skills:
+        if not s["in_cloud"]:
+            continue
+        manifest.append(
+            {
+                "name": s["name"],
+                "files": s["files"],
+                "description": s["desc"],
+                "raw_url": s["raw_url"],
+                "category": s["category"],
+                "in_cloud": s["in_cloud"],
+                "in_local": s["in_local"],
+                "shared_agents": s["shared_agents"],
+                "cross_sync_label": s["cross_sync_label"],
+                "health": s["health"],
+            }
+        )
+    return json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+
+
+def build_markdown_index(skills: List[Dict[str, object]], ssot_agents: List[str]) -> str:
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
     total = len(skills)
     cloud_cnt = sum(1 for s in skills if s["in_cloud"])
-    local_cnt = sum(1 for s in skills if s["in_local"])
+    sync_cnt = sum(1 for s in skills if s["cross_sync_label"])
     dup_cnt = sum(1 for s in skills if s["health"] == "orange")
+    ssot_note = f" | **SSOT 軟連結共用**：{' / '.join(ssot_agents)}" if ssot_agents else ""
 
     lines = [
         "# OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)",
-        f"> **Updated**: {now_str} | **Total**: {total} (☁️ 雲端可用 {cloud_cnt} / 💻 本機已安裝 {local_cnt} / 🟠 疑似重複 {dup_cnt})",
-        "> **鐵律**: 全程唯讀不刪改任何檔案（清理須確認並歸檔至 `_archive/`）；本機路徑已自動遮罩為 `~/...`；查無真實日誌時使用次數一律標示「未知」。",
+        f"> **Updated**: {now_str} | **Total**: {total} (☁️ 雲端可用 {cloud_cnt} / 🔗 跨端同步 {sync_cnt} / 🟠 疑似重複 {dup_cnt}){ssot_note}",
+        "> **鐵律**: 全程唯讀不刪改任何檔案（清理須確認並歸檔至 `_archive/`）；Symlink 指向 `~/central-ai-skills/skills` 自動合併為單一卡片不重複警示；本機路徑已遮罩為 `~/...`；查無真實日誌時使用次數一律標示「未知」。",
         "",
-        "| 技能名稱 | 部署狀態 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |",
+        "| 技能名稱 | 部署與跨端狀態 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |",
         "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
     ]
     for s in skills:
         status_badges = []
         if s["in_cloud"]:
             status_badges.append("☁️雲端")
-        if s["in_local"]:
+        if s["cross_sync_label"]:
+            status_badges.append(str(s["cross_sync_label"]))
+        elif s["in_local"]:
             status_badges.append("💻本機")
         status_str = "＋".join(status_badges) or "未知"
 
@@ -373,12 +501,17 @@ def build_markdown_index(skills: List[Dict[str, object]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build_html(skills: List[Dict[str, object]]) -> str:
+def build_html(skills: List[Dict[str, object]], ssot_agents: List[str]) -> str:
     total = len(skills)
     cloud_cnt = sum(1 for s in skills if s["in_cloud"])
-    local_cnt = sum(1 for s in skills if s["in_local"])
+    sync_cnt = sum(1 for s in skills if s["cross_sync_label"])
     dup_cnt = sum(1 for s in skills if s["health"] == "orange")
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    ssot_banner = (
+        f"🔗 <strong>單一真相來源 (SSOT) 已啟用</strong>：已偵測符號連結整合（{' / '.join(ssot_agents)} 共用 <code>~/central-ai-skills/skills</code>），自動合併去重為單一卡片。"
+        if ssot_agents
+        else "⚡ <strong>一鍵喚起技巧</strong>：直接<strong>點擊任一技能名稱</strong>或【☁️ 複製雲端呼叫】，即可複製 GitHub Raw 雲端喚起指令貼給任何連網 AI。"
+    )
     data_json = json.dumps(skills, ensure_ascii=False).replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
@@ -386,12 +519,12 @@ def build_html(skills: List[Dict[str, object]]) -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>全生態專屬技能管理面板 (GitHub Pages · MIT · 零依賴)</title>
+<title>全生態專屬技能管理面板 (GitHub Pages · SSOT · 零依賴)</title>
 <style>
   :root {{ --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --border:#334155; }}
-  * {{ box-sizing:border-box; margin:0; padding:0; }}
-  body {{ font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:16px; line-height:1.5; }}
-  .container {{ max-width:1020px; margin:0 auto; padding-bottom:48px; }}
+  *, *::before, *::after {{ box-sizing:border-box; margin:0; padding:0; }}
+  body {{ font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:16px; line-height:1.5; max-width:100vw; overflow-x:hidden; }}
+  .container {{ max-width:1040px; margin:0 auto; padding-bottom:48px; }}
   header {{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:12px; }}
   h1 {{ font-size:1.25rem; }}
   .badge-mit {{ font-size:0.74rem; background:#0284c7; padding:2px 8px; border-radius:999px; vertical-align:middle; }}
@@ -401,10 +534,10 @@ def build_html(skills: List[Dict[str, object]]) -> str:
   .stat-num {{ font-size:1.45rem; font-weight:700; color:var(--accent); }}
   .stat-label {{ font-size:0.78rem; color:var(--muted); }}
   .controls {{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }}
-  input, select {{ background:var(--card); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:6px; font-size:0.88rem; }}
+  input, select {{ background:var(--card); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:6px; font-size:0.88rem; min-height:42px; }}
   input {{ flex:1; min-width:180px; }}
   .grid {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; }}
-  .card {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; }}
+  .card {{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; min-width:0; }}
   .card-top {{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }}
   .skill-name-btn {{ background:none; border:none; color:#f8fafc; font-weight:700; font-size:1.05rem; text-align:left; cursor:pointer; padding:2px 4px; margin:-2px -4px; border-radius:6px; word-break:break-all; transition:background 0.15s, color 0.15s; }}
   .skill-name-btn:hover {{ background:#0f172a; color:#38bdf8; }}
@@ -413,13 +546,14 @@ def build_html(skills: List[Dict[str, object]]) -> str:
   .tag {{ font-size:0.72rem; padding:2px 7px; border-radius:4px; background:#334155; color:#e2e8f0; }}
   .tag-cloud {{ background:#0369a1; color:#e0f2fe; font-weight:600; }}
   .tag-local {{ background:#065f46; color:#d1fae5; font-weight:600; }}
+  .tag-sync {{ background:#4f46e5; color:#e0e7ff; font-weight:600; }}
   .tag-key {{ background:#854d0e; color:#fef08a; }}
   .tag-paid {{ background:#991b1b; color:#fecaca; }}
   .tag-dup {{ background:#9a3412; color:#fed7aa; }}
   .desc {{ font-size:0.87rem; color:#cbd5e1; margin-top:8px; word-break:break-word; }}
   .meta {{ font-size:0.76rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px; border-top:1px solid var(--border); padding-top:8px; }}
-  .btn-row {{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }}
-  .btn-action {{ background:#0284c7; color:#fff; border:none; padding:8px 8px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:600; }}
+  .btn-row {{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }}
+  .btn-action {{ background:#0284c7; color:#fff; border:none; padding:10px 8px; min-height:44px; border-radius:6px; cursor:pointer; font-size:0.8rem; font-weight:600; }}
   .btn-action.btn-cli {{ background:#334155; border:1px solid #475569; }}
   .btn-action:active {{ opacity:0.8; }}
   .empty {{ grid-column:1/-1; text-align:center; padding:32px; color:var(--muted); background:var(--card); border-radius:8px; border:1px dashed var(--border); }}
@@ -430,25 +564,26 @@ def build_html(skills: List[Dict[str, object]]) -> str:
 <body>
 <div class="container">
   <header>
-    <h1>🧭 全生態專屬技能管理面板 <span class="badge-mit">GitHub Pages · MIT · 零依賴</span></h1>
+    <h1>🧭 全生態專屬技能管理面板 <span class="badge-mit">GitHub Pages · SSOT · 零依賴</span></h1>
     <span style="font-size:0.78rem;color:var(--muted)">唯讀盤點：{now_str}</span>
   </header>
   <div class="notice">
-    ⚡ <strong>一鍵喚起技巧</strong>：直接<strong>點擊任一技能名稱</strong>或【☁️ 複製雲端呼叫】，即可複製 GitHub Raw 雲端喚起指令貼給任何連網 AI；全程唯讀掃描、已遮罩本機帳號路徑，無紀錄使用次數一律老實標示「未知」。
+    {ssot_banner}<br>
+    🛡️ 點擊<strong>技能名稱</strong>或【☁️ 複製雲端呼叫】即可一鍵複製 GitHub Raw 喚起指令；全程唯讀、已遮罩本機帳號路徑，使用次數一律老實標示「未知」。
   </div>
   <div class="stats">
-    <div class="stat-box"><div class="stat-num">{total}</div><div class="stat-label">技能總數</div></div>
+    <div class="stat-box"><div class="stat-num">{total}</div><div class="stat-label">技能總數（去重後）</div></div>
     <div class="stat-box"><div class="stat-num" style="color:#38bdf8">{cloud_cnt}</div><div class="stat-label">☁️ 雲端可用</div></div>
-    <div class="stat-box"><div class="stat-num" style="color:#34d399">{local_cnt}</div><div class="stat-label">💻 本機已安裝</div></div>
-    <div class="stat-box"><div class="stat-num" style="color:#fb923c">{dup_cnt}</div><div class="stat-label">🟠 疑似重複</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:#a78bfa">{sync_cnt}</div><div class="stat-label">🔗 跨端同步共用</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:{'#34d399' if dup_cnt == 0 else '#fb923c'}">{dup_cnt}</div><div class="stat-label">🟠 疑似重複</div></div>
   </div>
   <div class="controls">
-    <input type="text" id="searchInput" placeholder="搜尋技能名稱、來源或中文簡介..." oninput="render()">
+    <input type="text" id="searchInput" placeholder="搜尋技能名稱、跨端同步標籤或中文簡介..." oninput="render()">
     <select id="envFilter" onchange="render()">
       <option value="ALL">所有部署狀態</option>
+      <option value="SYNC">🔗 跨端同步共用</option>
       <option value="CLOUD">☁️ 雲端可用</option>
       <option value="LOCAL">💻 本機已安裝</option>
-      <option value="BOTH">✨ 雲端＋本機雙就位</option>
     </select>
     <select id="catFilter" onchange="render()">
       <option value="ALL">所有用途分類</option>
@@ -538,8 +673,15 @@ function render() {{
 
   for (let i = 0; i < SKILLS.length; i++) {{
     const s = SKILLS[i];
-    const matchQ = !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q) || s.origin.toLowerCase().includes(q);
-    const matchEnv = (env === "ALL") || (env === "CLOUD" && s.in_cloud) || (env === "LOCAL" && s.in_local) || (env === "BOTH" && s.in_cloud && s.in_local);
+    const matchQ = !q
+      || s.name.toLowerCase().includes(q)
+      || s.desc.toLowerCase().includes(q)
+      || s.origin.toLowerCase().includes(q)
+      || (s.cross_sync_label && s.cross_sync_label.toLowerCase().includes(q));
+    const matchEnv = (env === "ALL")
+      || (env === "SYNC" && Boolean(s.cross_sync_label))
+      || (env === "CLOUD" && s.in_cloud)
+      || (env === "LOCAL" && s.in_local);
     const matchCat = (cat === "ALL" || s.category === cat);
     const matchHl = (hl === "ALL" || s.health === hl);
     if (matchQ && matchEnv && matchCat && matchHl) matched.push({{ idx: i, s }});
@@ -561,7 +703,7 @@ function render() {{
         </div>
         <div class="tags">
           ${{s.in_cloud ? `<span class="tag tag-cloud">☁️ 雲端可用</span>` : ``}}
-          ${{s.in_local ? `<span class="tag tag-local">💻 本機已安裝</span>` : ``}}
+          ${{s.cross_sync_label ? `<span class="tag tag-sync">${{esc(s.cross_sync_label)}}</span>` : (s.in_local ? `<span class="tag tag-local">💻 本機已安裝</span>` : ``)}}
           <span class="tag">${{esc(s.category)}}</span>
           <span class="tag">${{esc(s.origin)}}</span>
           ${{s.needs_key ? `<span class="tag tag-key">🔑 需配 Key</span>` : ``}}
@@ -591,34 +733,41 @@ render();
 """
 
 
-def build_all(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], Path, Path, Path]:
-    skills = scan_skills(repo_dir)
-    html_content = build_html(skills)
+def build_all(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], List[str], Path, Path, Path, Path]:
+    skills, ssot_agents = scan_skills(repo_dir)
+    html_content = build_html(skills, ssot_agents)
 
     index_html_path = repo_dir / "index.html"
     dashboard_html_path = repo_dir / "skill-dashboard.html"
     skill_index_path = repo_dir / "ground-control" / "SKILL_INDEX.md"
+    manifest_json_path = repo_dir / "manifest" / "skills.json"
+
     skill_index_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_json_path.parent.mkdir(parents=True, exist_ok=True)
 
     index_html_path.write_text(html_content, encoding="utf-8")
     dashboard_html_path.write_text(html_content, encoding="utf-8")
-    skill_index_path.write_text(build_markdown_index(skills), encoding="utf-8")
-    return skills, index_html_path, dashboard_html_path, skill_index_path
+    skill_index_path.write_text(build_markdown_index(skills, ssot_agents), encoding="utf-8")
+    manifest_json_path.write_text(build_manifest_json(skills), encoding="utf-8")
+    return skills, ssot_agents, index_html_path, dashboard_html_path, skill_index_path, manifest_json_path
 
 
 def main() -> int:
-    skills, index_html_path, dashboard_html_path, skill_index_path = build_all(REPO_DIR)
+    skills, ssot_agents, index_html_path, dashboard_html_path, skill_index_path, manifest_json_path = build_all(REPO_DIR)
     total = len(skills)
     cloud_cnt = sum(1 for s in skills if s["in_cloud"])
-    local_cnt = sum(1 for s in skills if s["in_local"])
+    sync_cnt = sum(1 for s in skills if s["cross_sync_label"])
     dup_cnt = sum(1 for s in skills if s["health"] == "orange")
     print(
         f"[skill-dashboard] 掃描完成：總計 {total}（☁️ 雲端可用 {cloud_cnt} / "
-        f"💻 本機已安裝 {local_cnt} / 🟠 疑似重複 {dup_cnt}）"
+        f"🔗 跨端同步 {sync_cnt} / 🟠 疑似重複 {dup_cnt}）"
     )
+    if ssot_agents:
+        print(f"[skill-dashboard] 🔗 偵測到 SSOT 符號連結共用：{' / '.join(ssot_agents)} -> ~/central-ai-skills/skills")
     print(f"[skill-dashboard] 已同步輸出 GitHub Pages 首頁：{index_html_path}")
     print(f"[skill-dashboard] 已同步輸出離線面板：{dashboard_html_path}")
     print(f"[skill-dashboard] 已輸出低 Token 索引：{skill_index_path}")
+    print(f"[skill-dashboard] 已同步更新清單：{manifest_json_path}")
     return 0
 
 
