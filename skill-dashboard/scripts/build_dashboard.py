@@ -379,7 +379,11 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], Lis
             # Merge all skills hosted under that realpath SSOT root directly into their single cloud card
             for s in skills:
                 s_res = s["_resolved"]
-                if isinstance(s_res, Path) and (s_res == root_resolved or is_within(s_res, root_resolved)):
+                if isinstance(s_res, Path) and (
+                    s_res == root_resolved
+                    or is_within(s_res, root_resolved)
+                    or (root_resolved / str(s["name"])).exists()
+                ):
                     attach_shared_agent(s, agent_name, mask_local_path(root_path / str(s["name"]) / "SKILL.md"))
             continue
 

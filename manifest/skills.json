@@ -42,9 +42,14 @@
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/smart-file-organizer/SKILL.md",
     "category": "系統稽核",
     "in_cloud": true,
-    "in_local": false,
-    "shared_agents": [],
-    "cross_sync_label": "",
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
     "health": "green"
   },
   {
@@ -66,9 +71,14 @@
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/three-tier-integration-audit/SKILL.md",
     "category": "系統稽核",
     "in_cloud": true,
-    "in_local": false,
-    "shared_agents": [],
-    "cross_sync_label": "",
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
     "health": "green"
   },
   {
@@ -78,9 +88,14 @@
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/youtube-agent-builder/SKILL.md",
     "category": "影音多媒體",
     "in_cloud": true,
-    "in_local": false,
-    "shared_agents": [],
-    "cross_sync_label": "",
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
     "health": "green"
   },
   {

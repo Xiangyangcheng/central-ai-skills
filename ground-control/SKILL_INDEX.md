@@ -1,5 +1,5 @@
 # OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)
-> **Updated**: 2026-12-16 18:02 | **Total**: 66 (☁️ 雲端可用 66 / 🔗 跨端同步 59 / 🟠 疑似重複 1) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
+> **Updated**: 2026-12-16 18:04 | **Total**: 66 (☁️ 雲端可用 66 / 🔗 跨端同步 62 / 🟠 疑似重複 1) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
 > **鐵律**: 全程唯讀不刪改任何檔案（清理須確認並歸檔至 `_archive/`）；Symlink 指向 `~/central-ai-skills/skills` 自動合併為單一卡片不重複警示；本機路徑已遮罩為 `~/...`；查無真實日誌時使用次數一律標示「未知」。
 
 | 技能名稱 | 部署與跨端狀態 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |
@@ -7,10 +7,10 @@
 | `archify` | ☁️雲端 | 雲端倉庫 (Central) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權、免 API Key 的系統架構視覺化技能。當使用者要求「畫出系統架構圖」、「生成一頁式架構 |
 | `modern-web-guidance` | ☁️雲端 | 雲端倉庫 (Central) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 在撰寫、重構或審查 HTML、CSS、JavaScript 與前端網頁專案時，強制調用 Google Chro |
 | `skill-dashboard` | ☁️雲端 | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權、免 Key、無 Termux 依賴的 GitHub Pages 一頁式全生態專屬技能管理面 |
-| `smart-file-organizer` | ☁️雲端 | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 賦予本機所有 AI 代理「自動備份、多圖與檔案智慧分類、標準化批次重命名、跨文件資料萃取合併（Word/PDF |
+| `smart-file-organizer` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 賦予本機所有 AI 代理「自動備份、多圖與檔案智慧分類、標準化批次重命名、跨文件資料萃取合併（Word/PDF |
 | `stitch-gemini-3d` | ☁️雲端 | 雲端倉庫 (Central) | 程式開發 | 🔴 缺說明檔 | 免Key免費 | 未知 | 尚無中文簡介（建議補充 description 欄位） |
-| `three-tier-integration-audit` | ☁️雲端 | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 執行三層系統（Obsidian 1.14.5 + 中央技能庫 + Google Sheets 雙軌題庫）安全整 |
-| `youtube-agent-builder` | ☁️雲端 | 雲端倉庫 (Central) | 影音多媒體 | 🟢 正常 | 需Key | 未知 | 賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並 |
+| `three-tier-integration-audit` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 執行三層系統（Obsidian 1.14.5 + 中央技能庫 + Google Sheets 雙軌題庫）安全整 |
+| `youtube-agent-builder` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central) | 影音多媒體 | 🟢 正常 | 需Key | 未知 | 賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並 |
 | `all-in-one-memory-master` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 1. **優先讀 (Read First)**：任何任務開始前，必須優先讀取 `~/central-ai-sk |
 | `anthropic-skills` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 套用官方標準技能設計與結構化文件處理規範（支援 Markdown、試算表與 PDF 結構化萃取）。 |
 | `auto-verify-deliver` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 在計畫確認後，自動連續執行程式碼與測試；同步在當前目錄建立 CHECKLIST.md 檢查表，透過實際運行結果 |
