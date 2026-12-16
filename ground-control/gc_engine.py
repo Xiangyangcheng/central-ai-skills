@@ -2,9 +2,10 @@
 """
 Ground Control Unified Cross-Platform Engine (gc_engine.py)
 - Zero Termux / Bash dependency; pure Python 3 standard library (Windows / macOS / Linux).
-- Supports Maker / Checker / Approver Gate 00-07 governance:
+- Supports Gemini Ecosystem Data Map, Maker / Checker / Approver Gate 00-07, and Handoff Outbox/Inbox:
   - check                           : Strict READ-ONLY Checker mode outputting JSON verdict (PASS / GXX-NNN defects).
   - audit                           : Full integrity audit + Auto-Heal + Git status inspection.
+  - handoff                         : Scan docs/handoffs/{01-inbox,02-outbox} *.md first-line STATUS tags.
   - inbox <Agent> <TaskID> "<摘要>" : Append report to INBOX.md + logs/YYYY-MM.md, commit & push origin main.
   - approve [TaskID]                : GM gate approval ([WAIT-GM] -> [APPROVED]).
   - sync                            : Pull latest & display core Ground Control context.
@@ -31,12 +32,30 @@ if hasattr(sys.stdout, "reconfigure"):
 REPO_DIR = Path(__file__).resolve().parents[1]
 GC_DIR = REPO_DIR / "ground-control"
 LOGS_DIR = GC_DIR / "logs"
+HANDOFF_DIR = REPO_DIR / "docs" / "handoffs"
+HANDOFF_INBOX_DIR = HANDOFF_DIR / "01-inbox"
+HANDOFF_OUTBOX_DIR = HANDOFF_DIR / "02-outbox"
 
 REQUIRED_DIRS = [
     GC_DIR / "logs",
     REPO_DIR / ".antigravity",
     REPO_DIR / "skill-dashboard" / "scripts",
     REPO_DIR / "_archive",
+    HANDOFF_INBOX_DIR,
+    HANDOFF_OUTBOX_DIR,
+]
+
+REQUIRED_FILES = [
+    GC_DIR / "data-map.md",
+    GC_DIR / "MISSION.md",
+    GC_DIR / "ROLES_AND_PERMISSIONS.md",
+    GC_DIR / "SYNC_PROTOCOL.md",
+    GC_DIR / "GATE_PROTOCOL.md",
+    GC_DIR / "STATE.md",
+    GC_DIR / "INBOX.md",
+    HANDOFF_DIR / "HANDOFF_TEMPLATE.md",
+    REPO_DIR / "skill-dashboard" / "SKILL.md",
+    REPO_DIR / "skill-dashboard" / "scripts" / "build_dashboard.py",
 ]
 
 ENTRY_FILES = [
@@ -46,29 +65,42 @@ ENTRY_FILES = [
     REPO_DIR / "AGENTS.md",
 ]
 
+GEMINI_ENTRY_FILES = [
+    REPO_DIR / ".antigravity" / "rules.md",
+    REPO_DIR / "GEMINI.md",
+]
+
+VALID_HANDOFF_STATUSES = {
+    "STATUS: DONE": "DONE",
+    "STATUS: STOP": "STOP",
+    "STATUS: WAIT-GM": "WAIT-GM",
+}
+
 EXTERNAL_URL_RE = re.compile(r"https?://[^\s\"'<>`]+", re.IGNORECASE)
 
-DEFAULT_POINTER = """# Ground Control & Google 全生態雙 AI 權責分離執行規範
-每次啟動對話或執行任務時，請嚴格遵守 **Maker / Checker / Approver 權責分離** 與 **Gate 00–07 關卡治理**：
+DEFAULT_POINTER = """# Ground Control & Gemini 全生態雙 AI 權責分離與隔離交接規範
+每次啟動對話或執行任務時，請嚴格遵守 **母資料夾隔離原則**、**Maker / Checker / Approver 權責分離** 與 **Gate 00–07 關卡治理**：
 
-## 1. 啟動讀取順序（強制）
-1. `ground-control/MISSION.md`（SSOT 目標、無 Termux 依賴與 4GB RAM 筆電防崩潰底線）
-2. `ground-control/ROLES_AND_PERMISSIONS.md`（雙軌寫入隔離：`STATE.md` / `INBOX.md`）
-3. `ground-control/GATE_PROTOCOL.md`（Gate 00–07 關卡、Maker / Checker / Approver 權責與 `GXX-NNN` 缺陷追責）
-4. `ground-control/STATE.md`（雲端派工看板）與 `ground-control/INBOX.md`（本地回報收件匣）
-5. `ground-control/SKILL_INDEX.md`（全生態唯讀技能總表，按需查閱）
+## 1. 完整啟動讀取順序（強制）
+1. `ground-control/data-map.md`（唯一資料地圖與母資料夾隔離邊界）
+2. `ground-control/MISSION.md`（SSOT 目標、無 Termux 依賴與 4GB RAM 筆電防崩潰底線）
+3. `ground-control/GATE_PROTOCOL.md`（Gate 00–07 關卡、Maker / Checker / Approver 權責與 `GXX-NNN` 缺陷追責；同步參照 `ground-control/ROLES_AND_PERMISSIONS.md`）
+4. `ground-control/STATE.md`（雲端派工看板）
+5. `ground-control/INBOX.md`（本地回報收件匣）
+6. `ground-control/SKILL_INDEX.md`（全生態唯讀技能總表）
 
-## 2. 權責分離與防呆閘門（嚴禁越權）
-- **Maker（Antigravity AGY）**：負責 Gate 01–05 規格確認、Gate 06 程式碼實作（單檔零依賴 HTML5、跨平台 Python）、Gate 07 實測證據蒐集。**嚴禁自行核發最終 `PASS` 裁決**，遇 `[WAIT-GM]` 必須立即暫停，嚴禁未經核准覆寫受保護核心檔。
-- **Checker（唯讀監工／獨立審查行程／Gemini CLI 唯讀模式）**：僅以唯讀權限審查工作樹與產物，開立 `GXX-NNN` 缺陷並跨輪追蹤至 `RESOLVED`，才輸出 JSON 格式 `PASS` 裁決。
-- **Approver（人類 GM）**：審閱獲 `PASS` 之結果，執行 `python ground-control/gc_engine.py approve [TaskID]` 或於 GitHub PR 簽核放行。
+## 2. 權責分離與跨代理非同步交接規範
+- **Maker（本地 AGY）**：負責 Gate 01–05 規格確認、Gate 06 程式碼實作、Gate 07 實測證據蒐集。**嚴禁自行核發最終 `PASS` 裁決**，遇 `[WAIT-GM]` 必須暫停。
+- **Checker（唯讀監工／獨立審查行程／Gemini CLI 唯讀模式）**：僅以唯讀權限審查工作樹變更，針對違規項開立 `GXX-NNN` 缺陷並跨輪追蹤至 `RESOLVED` 才輸出 JSON `PASS` 裁決。
+- **Approver（人類 GM）**：審閱獲 `PASS` 結果並執行 `approve` 或 PR 簽核。
+- **強制交接回件（Outbox）**：本地 AGY 每次完成任務後，必須依照 `docs/handoffs/HANDOFF_TEMPLATE.md` 在 `docs/handoffs/02-outbox/` 產出交接 `.md` 檔，且**第一行必須為 `STATUS: DONE`、`STATUS: STOP` 或 `STATUS: WAIT-GM`**。
 
-## 3. 完工全自動一條龍（面板刷新 ＋ 唯讀審查 ＋ 推送上雲）
-每次完成檔案新增或修改後，Maker 必須依序執行以下指令（若 `check` 回報任何 `GXX-NNN` 缺陷，須立即修復並重跑至 `verdict: "PASS"`；嚴禁 `git push --force`，推送前必須 `git pull --rebase`）：
+## 3. 完工全自動一條龍（面板刷新 ＋ 唯讀審查 ＋ 交接掃描 ＋ 推送上雲）
 1. `python skill-dashboard/scripts/build_dashboard.py`（唯讀刷新 `skill-dashboard.html` 與 `ground-control/SKILL_INDEX.md`）
 2. `python ground-control/gc_engine.py check`（Checker 唯讀監工審查，確認零外連與 JSON `PASS`）
-3. `python ground-control/gc_engine.py audit`（全面體檢與自動除錯）
-4. `python ground-control/gc_engine.py inbox "AGY-Maker" "<任務編號>" "<自檢與 Checker PASS 摘要>"`（寫入收件匣、歸檔月誌並推送 `origin main`）
+3. `python ground-control/gc_engine.py handoff`（掃描 `docs/handoffs/01-inbox` 與 `02-outbox` 首行狀態）
+4. `python ground-control/gc_engine.py audit`（全面體檢與自動除錯）
+5. `python ground-control/gc_engine.py inbox "AGY-Maker" "<任務編號>" "<自檢與 Checker PASS 摘要>"`（寫入收件匣、歸檔月誌並推送 `origin main`，嚴禁 `git push --force`）
 """
 
 DEFAULT_STATE = """# CURRENT GROUND STATE
@@ -79,7 +111,7 @@ DEFAULT_STATE = """# CURRENT GROUND STATE
 - （尚無進行中派工）
 
 ## 📌 下一步交接指令 (Next Action Prompt)
-> 請先讀取 MISSION.md、ROLES_AND_PERMISSIONS.md、GATE_PROTOCOL.md、STATE.md 與 INBOX.md。
+> 請先依序讀取 data-map.md、MISSION.md、GATE_PROTOCOL.md、STATE.md、INBOX.md 與 SKILL_INDEX.md。
 """
 
 DEFAULT_INBOX = """# PM INBOX (本機執行官回報收件匣)
@@ -153,10 +185,63 @@ def check_python_ast_readonly(py_path: Path) -> Tuple[bool, str]:
         return False, str(exc)
 
 
+def scan_handoff_boxes() -> Dict[str, object]:
+    """Read-only scan of docs/handoffs/01-inbox and 02-outbox *.md first-line STATUS."""
+    totals = {"DONE": 0, "STOP": 0, "WAIT-GM": 0, "INVALID": 0}
+    boxes: Dict[str, List[Dict[str, str]]] = {"01-inbox": [], "02-outbox": []}
+
+    for box_name, box_dir in [("01-inbox", HANDOFF_INBOX_DIR), ("02-outbox", HANDOFF_OUTBOX_DIR)]:
+        if not box_dir.exists() or not box_dir.is_dir():
+            continue
+        for md in sorted(box_dir.glob("*.md"), key=lambda p: p.name.lower()):
+            try:
+                lines = md.read_text(encoding="utf-8", errors="replace").splitlines()
+                first_line = lines[0].strip() if lines else ""
+            except OSError:
+                first_line = ""
+            status = VALID_HANDOFF_STATUSES.get(first_line, "INVALID")
+            totals[status] += 1
+            boxes[box_name].append(
+                {
+                    "file": str(md.relative_to(REPO_DIR)),
+                    "first_line": first_line or "(empty)",
+                    "status": status,
+                }
+            )
+
+    return {"totals": totals, "boxes": boxes}
+
+
+def cmd_handoff() -> int:
+    """Scan docs/handoffs/01-inbox and 02-outbox *.md first-line status markers."""
+    data = scan_handoff_boxes()
+    totals = data["totals"]
+    boxes = data["boxes"]
+
+    print("=== Ground Control 跨代理交接信箱掃描 (HANDOFF) ===")
+    for box_name in ("01-inbox", "02-outbox"):
+        items = boxes[box_name]
+        print(f"\n[{box_name}] 共 {len(items)} 份交接檔：")
+        if not items:
+            print("  - （目前無 .md 交接檔）")
+        for it in items:
+            print(f"  - [{it['status']}] {it['file']} | 首行: {it['first_line']}")
+
+    print(
+        f"\n📊 狀態統計：DONE={totals['DONE']} | STOP={totals['STOP']} | "
+        f"WAIT-GM={totals['WAIT-GM']} | INVALID={totals['INVALID']}"
+    )
+    if totals["INVALID"] > 0:
+        print("⚠️ 發現不符合首行 STATUS 規範之交接檔，請改為 STATUS: DONE / STATUS: STOP / STATUS: WAIT-GM。")
+        return 1
+    print("✅ 所有交接檔首行狀態均符合規範。")
+    return 0
+
+
 def cmd_check() -> int:
     """Strict READ-ONLY Checker mode: inspects Gate 00-07 compliance and outputs JSON verdict."""
     defects: List[Dict[str, str]] = []
-    checks_total = 8
+    checks_total = 9
     checks_passed = 0
 
     def add_defect(defect_id: str, gate: str, severity: str, target: str, message: str) -> None:
@@ -171,24 +256,16 @@ def cmd_check() -> int:
             }
         )
 
-    # Check 1 (G00-001): Core governance documents
-    core_docs = [
-        GC_DIR / "MISSION.md",
-        GC_DIR / "ROLES_AND_PERMISSIONS.md",
-        GC_DIR / "SYNC_PROTOCOL.md",
-        GC_DIR / "GATE_PROTOCOL.md",
-        GC_DIR / "STATE.md",
-        GC_DIR / "INBOX.md",
-    ]
-    missing_core = [str(p.relative_to(REPO_DIR)) for p in core_docs if not p.exists() or p.stat().st_size == 0]
+    # Check 1 (G00-001): All REQUIRED_FILES exist and are non-empty
+    missing_core = [str(p.relative_to(REPO_DIR)) for p in REQUIRED_FILES if not p.exists() or p.stat().st_size == 0]
     if missing_core:
-        add_defect("G00-001", "Gate 00", "HIGH", ", ".join(missing_core), "缺失或空白的核心治理文件")
+        add_defect("G00-001", "Gate 00", "HIGH", ", ".join(missing_core), "缺失或空白的核心治理／資料地圖／交接範本檔案")
     else:
         checks_passed += 1
 
     # Check 2 (G00-002): Unresolved Git conflict markers
     conflict_targets: List[str] = []
-    for p in [*core_docs, *ENTRY_FILES]:
+    for p in [*REQUIRED_FILES, *ENTRY_FILES]:
         if p.exists():
             txt = p.read_text(encoding="utf-8", errors="replace")
             if "<<<<<<<" in txt and ">>>>>>>" in txt:
@@ -198,23 +275,17 @@ def cmd_check() -> int:
     else:
         checks_passed += 1
 
-    # Check 3 (G01-001): Four unified entry files contain Gate 00-07 + Maker/Checker + startup order
-    required_tokens = [
-        "MISSION.md",
-        "ROLES_AND_PERMISSIONS.md",
-        "GATE_PROTOCOL.md",
-        "STATE.md",
-        "INBOX.md",
-        "Maker",
-        "Checker",
-    ]
+    # Check 3 (G01-001): Four unified entry files contain Gate 00-07 + Maker/Checker + Gemini data-map/outbox
+    base_tokens = ["MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md", "Maker", "Checker"]
+    gemini_extra_tokens = ["data-map.md", "SKILL_INDEX.md", "docs/handoffs/02-outbox/"]
     bad_entries: List[str] = []
     for ef in ENTRY_FILES:
         if not ef.exists() or ef.stat().st_size == 0:
             bad_entries.append(str(ef.relative_to(REPO_DIR)))
             continue
         txt = ef.read_text(encoding="utf-8", errors="replace")
-        if not all(tok in txt for tok in required_tokens):
+        tokens = base_tokens + (gemini_extra_tokens if ef in GEMINI_ENTRY_FILES else [])
+        if not all(tok in txt for tok in tokens):
             bad_entries.append(str(ef.relative_to(REPO_DIR)))
     if bad_entries:
         add_defect(
@@ -222,20 +293,15 @@ def cmd_check() -> int:
             "Gate 01",
             "HIGH",
             ", ".join(bad_entries),
-            "入口規範檔缺失或未完整寫入 Gate 00–07 與 Maker/Checker 權責分離規範",
+            "入口規範檔缺失或未完整寫入 data-map / Gate 00–07 / Maker-Checker / 交接回件規範",
         )
     else:
         checks_passed += 1
 
-    # Check 4 (G05-001): Dashboard toolchain & _archive directory
-    missing_tools: List[str] = []
-    for p in [REPO_DIR / "skill-dashboard" / "SKILL.md", REPO_DIR / "skill-dashboard" / "scripts" / "build_dashboard.py"]:
-        if not p.exists() or p.stat().st_size == 0:
-            missing_tools.append(str(p.relative_to(REPO_DIR)))
-    if not (REPO_DIR / "_archive").is_dir():
-        missing_tools.append("_archive/")
-    if missing_tools:
-        add_defect("G05-001", "Gate 05", "HIGH", ", ".join(missing_tools), "技能面板工具鏈或 _archive/ 歸檔目錄缺失")
+    # Check 4 (G05-001): Required directories (_archive, handoffs/01-inbox, handoffs/02-outbox, etc.)
+    missing_dirs = [str(d.relative_to(REPO_DIR)) for d in REQUIRED_DIRS if not d.is_dir()]
+    if missing_dirs:
+        add_defect("G05-001", "Gate 05", "HIGH", ", ".join(missing_dirs), "缺失必要架構或交接信箱目錄")
     else:
         checks_passed += 1
 
@@ -303,6 +369,25 @@ def cmd_check() -> int:
     else:
         checks_passed += 1
 
+    # Check 9 (G07-002): Cross-agent handoff first-line STATUS compliance
+    handoff_data = scan_handoff_boxes()
+    invalid_files = [
+        it["file"]
+        for box_items in handoff_data["boxes"].values()
+        for it in box_items
+        if it["status"] == "INVALID"
+    ]
+    if invalid_files:
+        add_defect(
+            "G07-002",
+            "Gate 07",
+            "MEDIUM",
+            ", ".join(invalid_files),
+            "交接信箱中存在首行非 STATUS: DONE / STOP / WAIT-GM 之檔案",
+        )
+    else:
+        checks_passed += 1
+
     verdict = "PASS" if len(defects) == 0 else "FAIL"
     report = {
         "checker": "GroundControl-ReadOnly-Checker",
@@ -314,6 +399,7 @@ def cmd_check() -> int:
             "checks_passed": checks_passed,
             "open_defects": len(defects),
             "resolved_defects": 0,
+            "handoff_totals": handoff_data["totals"],
         },
         "defects": defects,
     }
@@ -336,23 +422,18 @@ def cmd_audit() -> int:
             d.mkdir(parents=True, exist_ok=True)
             healed.append(f"已自動建立缺失目錄: {d.relative_to(REPO_DIR)}")
 
-    gitkeep = REPO_DIR / "_archive" / ".gitkeep"
-    if not gitkeep.exists():
-        gitkeep.write_text("# 唯讀歸檔保留目錄\n", encoding="utf-8")
-        healed.append("已補建 _archive/.gitkeep")
+    for keep_dir in [REPO_DIR / "_archive", HANDOFF_INBOX_DIR, HANDOFF_OUTBOX_DIR]:
+        gitkeep = keep_dir / ".gitkeep"
+        if not gitkeep.exists():
+            gitkeep.write_text("# 目錄保留檔\n", encoding="utf-8")
+            healed.append(f"已補建 {gitkeep.relative_to(REPO_DIR)}")
 
-    # 2. Core files check + Auto-Heal
-    core_required = [
-        (GC_DIR / "MISSION.md", None),
-        (GC_DIR / "ROLES_AND_PERMISSIONS.md", None),
-        (GC_DIR / "SYNC_PROTOCOL.md", None),
-        (GC_DIR / "GATE_PROTOCOL.md", None),
-        (GC_DIR / "STATE.md", DEFAULT_STATE),
-        (GC_DIR / "INBOX.md", DEFAULT_INBOX),
-        (REPO_DIR / "skill-dashboard" / "SKILL.md", None),
-        (REPO_DIR / "skill-dashboard" / "scripts" / "build_dashboard.py", None),
-    ]
-    for fpath, default_text in core_required:
+    # 2. Core REQUIRED_FILES check + Auto-Heal
+    auto_defaults = {
+        GC_DIR / "STATE.md": DEFAULT_STATE,
+        GC_DIR / "INBOX.md": DEFAULT_INBOX,
+    }
+    for fpath in REQUIRED_FILES:
         rel = fpath.relative_to(REPO_DIR)
         if fpath.exists() and fpath.stat().st_size > 0:
             text = fpath.read_text(encoding="utf-8", errors="replace")
@@ -360,15 +441,16 @@ def cmd_audit() -> int:
                 failed.append(f"檔案含未解決 Git 衝突標記: {rel}")
             else:
                 passed.append(f"核心檔案正常: {rel}")
-        elif default_text is not None:
+        elif fpath in auto_defaults:
             fpath.parent.mkdir(parents=True, exist_ok=True)
-            fpath.write_text(default_text, encoding="utf-8")
+            fpath.write_text(auto_defaults[fpath], encoding="utf-8")
             healed.append(f"已自動補建核心檔案: {rel}")
         else:
             failed.append(f"缺失必要核心檔案: {rel}")
 
     # 3. Four unified entry pointer files + Auto-Heal
-    required_refs = ["MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md"]
+    base_refs = ["MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md"]
+    gemini_refs = ["data-map.md", "SKILL_INDEX.md", "docs/handoffs/02-outbox/"]
     for ef in ENTRY_FILES:
         rel = ef.relative_to(REPO_DIR)
         needs_heal = False
@@ -376,7 +458,8 @@ def cmd_audit() -> int:
             needs_heal = True
         else:
             txt = ef.read_text(encoding="utf-8", errors="replace")
-            if not all(ref in txt for ref in required_refs):
+            refs = base_refs + (gemini_refs if ef in GEMINI_ENTRY_FILES else [])
+            if not all(ref in txt for ref in refs):
                 needs_heal = True
         if needs_heal:
             ef.parent.mkdir(parents=True, exist_ok=True)
@@ -422,7 +505,14 @@ def cmd_audit() -> int:
         else:
             failed.append(f"面板產物異常且自動重建失敗: {detail}")
 
-    # 6. [WAIT-GM] gate check
+    # 6. Handoff boxes summary
+    ho = scan_handoff_boxes()["totals"]
+    if ho["INVALID"] > 0:
+        failed.append(f"交接信箱含 {ho['INVALID']} 份未依首行 STATUS 規範之 .md 檔")
+    else:
+        passed.append(f"交接信箱正常: DONE={ho['DONE']}, STOP={ho['STOP']}, WAIT-GM={ho['WAIT-GM']}")
+
+    # 7. [WAIT-GM] gate check
     state_file = GC_DIR / "STATE.md"
     if state_file.exists():
         wait_lines = [
@@ -433,7 +523,7 @@ def cmd_audit() -> int:
         if wait_lines:
             warnings.append(f"偵測到 {len(wait_lines)} 筆 [WAIT-GM] 待 GM 核准項目（執行 approve 放行）")
 
-    # 7. Git repository status check
+    # 8. Git repository status check
     if (REPO_DIR / ".git").exists():
         rc_b, branch, err_b = run_git(["rev-parse", "--abbrev-ref", "HEAD"])
         rc_s, status_out, err_s = run_git(["status", "--short"])
@@ -562,7 +652,7 @@ def cmd_sync() -> int:
     if (REPO_DIR / ".git").exists():
         run_git(["pull", "--rebase", "origin", "main"])
     print("=== GROUND CONTROL CONTEXT ===")
-    for name in ["MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md"]:
+    for name in ["data-map.md", "MISSION.md", "ROLES_AND_PERMISSIONS.md", "GATE_PROTOCOL.md", "STATE.md", "INBOX.md"]:
         p = GC_DIR / name
         if p.exists():
             print(f"\n--- {name} ---")
@@ -572,21 +662,22 @@ def cmd_sync() -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Ground Control 跨平台檢核與權責分離引擎 (無 Termux 依賴)")
+    parser = argparse.ArgumentParser(description="Ground Control 跨平台檢核、權責分離與交接信箱引擎 (無 Termux 依賴)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("check", help="Checker 唯讀監工模式：檢查 Gate 00–07 與零外部連結並輸出 JSON 裁決")
-    sub.add_parser("audit", help="全面體檢核心檔案、入口檔、面板產物與 Git 狀態並自動修復")
+    sub.add_parser("check", help="Checker 唯讀監工模式：檢查 Gate 00–07、交接規範與零外部連結並輸出 JSON 裁決")
+    sub.add_parser("audit", help="全面體檢核心檔案、入口檔、交接信箱、面板產物與 Git 狀態並自動修復")
+    sub.add_parser("handoff", help="掃描 docs/handoffs/01-inbox 與 02-outbox 所有 .md 首行 STATUS 狀態並輸出統計")
 
     p_inbox = sub.add_parser("inbox", help="附加執行回報至 INBOX.md 與當月日誌並推送 origin main")
-    p_inbox.add_argument("agent", help="執行代理名稱，例如 AGY-Maker")
-    p_inbox.add_argument("task_id", help="任務編號，例如 GATE-ECO-DEPLOY")
+    p_inbox.add_argument("agent", help="執行代理名稱，例如 AGY-Gemini-Eco")
+    p_inbox.add_argument("task_id", help="任務編號，例如 GEMINI-ECO-UPGRADE")
     p_inbox.add_argument("summary", help="執行結果摘要")
 
     p_approve = sub.add_parser("approve", help="GM 核准放行 STATE.md 內之 [WAIT-GM] 任務")
     p_approve.add_argument("task_id", nargs="?", default=None, help="選填：指定核准的任務編號")
 
-    sub.add_parser("sync", help="拉取最新進度並輸出核心治理檔案")
+    sub.add_parser("sync", help="拉取最新進度並輸出核心治理與資料地圖檔案")
     return parser
 
 
@@ -596,6 +687,8 @@ def main(argv: List[str] | None = None) -> int:
         return cmd_check()
     if args.command == "audit":
         return cmd_audit()
+    if args.command == "handoff":
+        return cmd_handoff()
     if args.command == "inbox":
         return cmd_inbox(args.agent, args.task_id, args.summary)
     if args.command == "approve":
