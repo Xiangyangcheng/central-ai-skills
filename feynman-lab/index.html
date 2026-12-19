@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPAS 中級計算題・費曼互動計算實驗室（全功能完整版）</title>
+  <style>
+    :root {
+      --primary: #0F4C3A;
+      --primary-dark: #0A3528;
+      --accent: #10B981;
+      --accent-soft: #ECFDF5;
+      --amber: #F59E0B;
+      --amber-soft: #FEF3C7;
+      --bg: #F3F6F5;
+      --card: #FFFFFF;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --danger: #DC2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    aside {
+      width: 264px;
+      background: var(--primary);
+      color: #ECFDF5;
+      padding: 20px 16px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    aside h1 { font-size: 16px; margin: 0; line-height: 1.4; }
+    aside small { color: #A7F3D0; font-size: 12px; display: block; margin-top: 2px; }
+    .progress-box {
+      background: rgba(255,255,255,0.08);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin: 4px 0 8px;
+    }
+    .progress-track {
+      height: 6px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; margin-top: 6px;
+    }
+    .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
+    .nav-btn {
+      width: 100%; text-align: left; background: rgba(255,255,255,0.08); color: #ECFDF5;
+      border: 0; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    }
+    .nav-btn.active, .nav-btn:hover { background: var(--accent); color: #052E16; font-weight: 700; }
+    main { flex: 1; padding: 20px; max-width: 1180px; margin: 0 auto; width: 100%; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      background: var(--card); padding: 12px 18px; border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tab {
+      border: 1px solid var(--border); background: var(--card); padding: 7px 12px;
+      border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .card h2, .card h3 { margin: 0 0 10px; color: var(--primary); }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+    input, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px;
+      background: #fff; color: var(--text);
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .kpi-box { background: #F9FAFB; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi { font-size: 18px; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px;
+      background: var(--amber-soft); color: #92400E; font-weight: 600;
+    }
+    .badge.ok { background: var(--accent-soft); color: #065F46; }
+    .badge.warn { background: #FEE2E2; color: #991B1B; }
+    .step-box {
+      background: #F9FAFB; border-left: 4px solid var(--accent); padding: 10px 12px;
+      border-radius: 6px; margin-top: 8px; font-size: 14px;
+    }
+    .trap-box {
+      background: #FFFBEB; border-left: 4px solid var(--amber); padding: 10px 12px;
+      border-radius: 6px; margin-top: 10px; font-size: 13px; color: #78350F;
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: 0; padding: 8px 13px;
+      border-radius: 8px; cursor: pointer; font-size: 13px; margin-right: 6px; margin-top: 6px;
+    }
+    .btn.secondary { background: #E5E7EB; color: #111827; }
+    .btn.accent { background: var(--accent); color: #052E16; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #F9FAFB; color: var(--primary); }
+    #err-banner {
+      display: none; background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5;
+      padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;
+    }
+    .lab-panel { display: none; }
+    .lab-panel.active { display: grid; }
+    .lab-panel.block.active { display: block; }
+    .q-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .q-pill {
+      border: 1px solid var(--border); background: #fff; padding: 5px 10px; border-radius: 999px;
+      font-size: 12px; cursor: pointer;
+    }
+    .q-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .q-pill.done { border-color: var(--accent); background: var(--accent-soft); color: #065F46; }
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      aside { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .progress-box { display: none; }
+      .nav-btn { width: auto; flex: 1 1 110px; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <h1>iPAS 中級實驗室</h1>
+      <small>A → B → C 全功能單檔離線版</small>
+    </div>
+    <div class="progress-box">
+      <div>已掌握題組：<strong id="prog-text">0 / 12</strong></div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+    </div>
+    <button class="nav-btn active" data-mod="A">A. 互動計算實驗室 (8)</button>
+    <button class="nav-btn" data-mod="B">B. 費曼解題工作台 (12)</button>
+    <button class="nav-btn" data-mod="C">C. 關鍵字公式速查</button>
+    <button class="nav-btn" id="btn-reset-all" style="margin-top:auto;background:rgba(255,255,255,0.12);">重設所有參數</button>
+  </aside>
+
+  <main>
+    <div id="err-banner"></div>
+    <div class="topbar">
+      <div><strong>全功能閉環：</strong>涵蓋 P.42 NPV／回收期、P.60–62 MACC／CRF、P.104–105 IPMVP、L212、L213、L221、L222、CBAM、ICP</div>
+      <span class="badge ok">零外部依賴・4GB RAM 安全</span>
+    </div>
+
+    <!-- 模組 A -->
+    <section id="mod-A">
+      <div class="tabs" id="lab-tabs">
+        <button class="tab active" data-lab="l1">1. 減碳路徑</button>
+        <button class="tab" data-lab="l2">2. 設備汰換 NPV</button>
+        <button class="tab" data-lab="l3">3. MACC & CRF</button>
+        <button class="tab" data-lab="l4">4. IPMVP 基線</button>
+        <button class="tab" data-lab="l5">5. 公用設施 L212</button>
+        <button class="tab" data-lab="l6">6. 綠電／T-REC／分手費</button>
+        <button class="tab" data-lab="l7">7. 臺灣碳費扣抵</button>
+        <button class="tab" data-lab="l8">8. CBAM & ICP</button>
+      </div>
+
+      <!-- Lab 1: 減碳路徑 -->
+      <div id="l1" class="grid lab-panel active">
+        <div class="card">
+          <h3>減碳路徑與強度（演練 1）</h3>
+          <label>基準年排放（tCO₂e）</label><input id="m1-base" type="number" value="700" />
+          <label>絕對減量目標（%）</label><input id="m1-cut" type="number" value="25" />
+          <label>預估產量成長（%）</label><input id="m1-grow" type="number" value="20" />
+          <label>規劃年數</label><input id="m1-yr" type="number" value="5" />
+        </div>
+        <div class="card">
+          <h3>計算結果與路徑圖</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">目標年上限</div><div class="kpi" id="m1-cap">525 t</div></div>
+            <div class="kpi-box"><div class="kpi-label">累計須減量</div><div class="kpi" id="m1-need">175 t</div></div>
+            <div class="kpi-box"><div class="kpi-label">所需強度減量率</div><div class="kpi" id="m1-int">37.5%</div></div>
+          </div>
+          <svg id="svg-m1" viewBox="0 0 360 120" width="100%" height="120"></svg>
+        </div>
+      </div>
+
+      <!-- Lab 2: NPV & 回收期 -->
+      <div id="l2" class="grid lab-panel">
+        <div class="card">
+          <h3>設備汰換 NPV 與回收期（P.42）</h3>
+          <label>初始投資 CAPEX（萬元）</label><input id="m2-capex" type="number" value="480" />
+          <label>年節電量（萬度）</label><input id="m2-kwh" type="number" value="30" />
+          <label>平均電價（元/度）</label><input id="m2-price" type="number" step="0.1" value="3.4" />
+          <label>年增維運成本（萬元）</label><input id="m2-om" type="number" value="12" />
+          <label>效益年限（年）</label><input id="m2-n" type="number" value="8" />
+          <label>折現率（%）</label><input id="m2-r" type="number" step="0.5" value="8" />
+        </div>
+        <div class="card">
+          <h3>現金流判讀</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">年淨效益</div><div class="kpi" id="m2-cf">90.0 萬</div></div>
+            <div class="kpi-box"><div class="kpi-label">簡單回收期</div><div class="kpi" id="m2-pp">5.33 年</div></div>
+            <div class="kpi-box"><div class="kpi-label">PVIFA</div><div class="kpi" id="m2-pvifa">5.747</div></div>
+            <div class="kpi-box"><div class="kpi-label">NPV</div><div class="kpi" id="m2-npv">+37.2 萬</div></div>
+          </div>
+          <div class="trap-box" id="m2-sens"></div>
+          <svg id="svg-m2" viewBox="0 0 360 120" width="100%" height="120"></svg>
+        </div>
+      </div>
+
+      <!-- Lab 3: MACC & CRF -->
+      <div id="l3" class="grid lab-panel">
+        <div class="card">
+          <h3>MACC 與資本回收因子（P.60–61）</h3>
+          <label>初始投資（萬元）</label><input id="m3-capex" type="number" value="1000" />
+          <label>CRF 資本回收因子</label><input id="m3-crf" type="number" step="0.0005" value="0.1295" />
+          <label>年增維護（萬元）</label><input id="m3-om" type="number" value="30" />
+          <label>年節費（萬元）</label><input id="m3-save" type="number" value="180" />
+          <label>年減碳量（tCO₂e）</label><input id="m3-t" type="number" value="800" />
+        </div>
+        <div class="card">
+          <h3>MACC 計算結果</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">年化設備攤提</div><div class="kpi" id="m3-ann">129.5 萬</div></div>
+            <div class="kpi-box"><div class="kpi-label">淨年化成本</div><div class="kpi" id="m3-net">-20.5 萬</div></div>
+            <div class="kpi-box"><div class="kpi-label">MACC (元/t)</div><div class="kpi" id="m3-macc">-256.3 元/t</div></div>
+          </div>
+          <div class="trap-box">提醒：負 MACC 代表「節費大於年化成本」，絕不代表零投資；C7 折現口徑須分子分母同時折現。</div>
+        </div>
+      </div>
+
+      <!-- Lab 4: IPMVP -->
+      <div id="l4" class="grid lab-panel">
+        <div class="card">
+          <h3>IPMVP Option C 迴歸基線（E19）</h3>
+          <label>固定截距（度/月）</label><input id="m4-a" type="number" value="20000" />
+          <label>單位產量耗電斜率（度/件）</label><input id="m4-b" type="number" step="0.1" value="4.5" />
+          <label>報告期產量 Q（件）</label><input id="m4-q" type="number" value="20000" />
+          <label>報告期實測用電（度）</label><input id="m4-act" type="number" value="96000" />
+        </div>
+        <div class="card">
+          <h3>驗證結果</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">調整後基線</div><div class="kpi" id="m4-base">110,000 度</div></div>
+            <div class="kpi-box"><div class="kpi-label">驗證節電量</div><div class="kpi" id="m4-save">14,000 度</div></div>
+            <div class="kpi-box"><div class="kpi-label">節電率</div><div class="kpi" id="m4-pct">12.73%</div></div>
+          </div>
+          <div class="trap-box">防雷：Option A 關鍵量測、B 全參數量測、C 全設施（原題 E18 答案字母是 B）、D 校準模擬。</div>
+        </div>
+      </div>
+
+      <!-- Lab 5: L212 公用設施 -->
+      <div id="l5" class="grid lab-panel">
+        <div class="card">
+          <h3>L212 泵浦相似定律與冰水主機</h3>
+          <label>原軸功率 P₁（kW）</label><input id="m5-p1" type="number" value="45" />
+          <label>原轉速 N₁（rpm）</label><input id="m5-n1" type="number" value="1500" />
+          <label>新轉速 N₂（rpm）</label><input id="m5-n2" type="number" value="1200" />
+          <label>年運轉時數（h）</label><input id="m5-h" type="number" value="7200" />
+          <label>電價（元/度）</label><input id="m5-price" type="number" step="0.1" value="3.5" />
+        </div>
+        <div class="card">
+          <h3>三次方定律節能結果</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">轉速比 N₂/N₁</div><div class="kpi" id="m5-ratio">0.80</div></div>
+            <div class="kpi-box"><div class="kpi-label">新功率 P₂</div><div class="kpi" id="m5-p2">23.04 kW</div></div>
+            <div class="kpi-box"><div class="kpi-label">理論節電率</div><div class="kpi" id="m5-pct">48.8%</div></div>
+            <div class="kpi-box"><div class="kpi-label">年節電費</div><div class="kpi" id="m5-fee">55.3 萬</div></div>
+          </div>
+          <div class="trap-box">冰水主機：1 RT ≈ 3.517 kW；冷卻水溫每降 1℃ 能耗約降 2%–3%。</div>
+        </div>
+      </div>
+
+      <!-- Lab 6: L213 綠電與分手費 -->
+      <div id="l6" class="grid lab-panel">
+        <div class="card">
+          <h3>太陽光電與台電躉購分手費（L213）</h3>
+          <label>光電裝置容量（kWp）</label><input id="m6-kwp" type="number" value="500" />
+          <label>年日照峰值時數（PSH）</label><input id="m6-psh" type="number" value="1200" />
+          <label>系統效率 PR</label><input id="m6-pr" type="number" step="0.01" value="0.82" />
+          <label>合意終止年份（民國年）</label><input id="m6-yr" type="number" value="114" />
+          <label>案場躉購費率（元/度）</label><input id="m6-fit" type="number" step="0.01" value="3.89" />
+          <label>前兩年審定售電單價（元/度）</label><input id="m6-ref" type="number" step="0.01" value="4.12" />
+        </div>
+        <div class="card">
+          <h3>試算結果</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">年發電量</div><div class="kpi" id="m6-gen">492,000 度</div></div>
+            <div class="kpi-box"><div class="kpi-label">對應 T-REC</div><div class="kpi" id="m6-rec">492 張</div></div>
+            <div class="kpi-box"><div class="kpi-label">比較基準年</div><div class="kpi" id="m6-baseyr">民國 112 年</div></div>
+          </div>
+          <div id="m6-verdict" class="badge warn">須支付分手費</div>
+        </div>
+      </div>
+
+      <!-- Lab 7: 臺灣碳費扣抵 -->
+      <div id="l7" class="grid lab-panel">
+        <div class="card">
+          <h3>臺灣碳費與額度扣抵（L221/L222）</h3>
+          <label>收費排放量（扣除免徵 K 後，t）</label><input id="m7-e" type="number" value="100000" />
+          <label>適用費率（元/t）</label>
+          <select id="m7-rate">
+            <option value="300">一般費率 300 元</option>
+            <option value="100" selected>優惠費率 B 100 元</option>
+            <option value="50">優惠費率 A 50 元</option>
+          </select>
+          <label>國內自願減量額度 TVER（t，×1.2，上限10%）</label><input id="m7-tver" type="number" value="10000" />
+          <label>先期減量額度（t，×0.3）</label><input id="m7-early" type="number" value="0" />
+          <label>國外碳權（t，上限5%）</label><input id="m7-intl" type="number" value="0" />
+        </div>
+        <div class="card">
+          <h3>扣抵精算結果</h3>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">TVER 可扣抵</div><div class="kpi" id="m7-d1">10,000 t</div></div>
+            <div class="kpi-box"><div class="kpi-label">國外可扣抵</div><div class="kpi" id="m7-d2">0 t</div></div>
+            <div class="kpi-box"><div class="kpi-label">先期可扣抵</div><div class="kpi" id="m7-d3">0 t</div></div>
+            <div class="kpi-box"><div class="kpi-label">應繳碳費</div><div class="kpi" id="m7-fee">900 萬元</div></div>
+          </div>
+          <svg id="svg-m7" viewBox="0 0 360 80" width="100%" height="80"></svg>
+        </div>
+      </div>
+
+      <!-- Lab 8: CBAM & ICP -->
+      <div id="l8" class="grid lab-panel">
+        <div class="card">
+          <h3>EU CBAM 抵減（虹鋼）</h3>
+          <label>年出口量（公噸）</label><input id="m8-qty" type="number" value="50000" />
+          <label>每噸內嵌碳排（t/t）</label><input id="m8-ef" type="number" step="0.1" value="1.8" />
+          <label>EU ETS 碳價（EUR/t）</label><input id="m8-eu" type="number" value="60" />
+          <label>匯率（NTD/EUR）</label><input id="m8-fx" type="number" value="35" />
+          <label>臺灣已繳碳費（NTD/t）</label><input id="m8-tw" type="number" value="300" />
+          <div class="kpi-grid" style="margin-top:10px;">
+            <div class="kpi-box"><div class="kpi-label">未抵減 CBAM</div><div class="kpi" id="m8-raw">18,900 萬</div></div>
+            <div class="kpi-box"><div class="kpi-label">臺灣抵減</div><div class="kpi" id="m8-ded">2,700 萬</div></div>
+            <div class="kpi-box"><div class="kpi-label">剩餘應繳</div><div class="kpi" id="m8-net">16,200 萬</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>影子碳價 NPV 反轉（明達電子）</h3>
+          <label>影子碳價（NTD/tCO₂e）</label><input id="m8-icp" type="number" value="1500" />
+          <label>PVIFA（8%, 12年）</label><input id="m8-pvifa" type="number" step="0.001" value="7.536" />
+          <div class="kpi-grid" style="margin-top:10px;">
+            <div class="kpi-box"><div class="kpi-label">方案一（天然氣）</div><div class="kpi" id="m8-c1">8,330 萬</div></div>
+            <div class="kpi-box"><div class="kpi-label">方案二（電熱綠電）</div><div class="kpi" id="m8-c2">6,003 萬</div></div>
+          </div>
+          <span class="badge ok" id="m8-verdict">方案二較優</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模組 B -->
+    <section id="mod-B" style="display:none;">
+      <div class="q-pills" id="q-pills"></div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h2 id="q-title"></h2>
+          <div>
+            <button class="btn secondary" id="q-done">標記已掌握</button>
+            <button class="btn secondary" id="q-jump">前往對應實驗室</button>
+          </div>
+        </div>
+        <p id="q-stem"></p>
+        <div class="badge" id="q-kw"></div>
+        <div class="step-box" id="q-feynman"></div>
+        <div id="q-steps"></div>
+        <div class="trap-box" id="q-trap"></div>
+        <div style="margin-top:10px;">
+          <button class="btn accent" id="q-reveal">One-by-One 揭露下一步</button>
+          <button class="btn secondary" id="q-all">展開全部步驟</button>
+          <button class="btn secondary" id="q-prev">上一題</button>
+          <button class="btn secondary" id="q-next">下一題</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模組 C -->
+    <section id="mod-C" style="display:none;">
+      <div class="card">
+        <h2>關鍵字 → 公式速查雷達表</h2>
+        <input id="c-search" placeholder="搜尋關鍵字（如：NPV、MACC、CRF、IPMVP、T-REC、碳費、CBAM、影子碳價）" />
+        <table style="margin-top:10px;">
+          <thead><tr><th>單元／題幹關鍵字</th><th>核心公式／判讀原則</th><th>跳轉</th></tr></thead>
+          <tbody id="c-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const banner = document.getElementById('err-banner');
+      window.addEventListener('error', (e) => {
+        if (banner) {
+          banner.style.display = 'block';
+          banner.textContent = '偵測到腳本錯誤：' + (e.message || '未知錯誤');
+        }
+      });
+
+      const $ = (id) => document.getElementById(id);
+      const num = (id, fb) => {
+        const el = $(id);
+        if (!el) return fb;
+        const v = parseFloat(el.value);
+        return Number.isFinite(v) ? v : fb;
+      };
+      const fmt = (n, d = 0) => n.toLocaleString('zh-Hant', { maximumFractionDigits: d, minimumFractionDigits: d });
+
+      // Safe localStorage wrapper
+      const store = {
+        get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
+        set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+      };
+
+      let doneSet = new Set(store.get('ipas_done_v2', []));
+
+      // Modules & Tabs
+      const showMod = (m) => {
+        document.querySelectorAll('.nav-btn[data-mod]').forEach((b) => b.classList.toggle('active', b.dataset.mod === m));
+        ['A', 'B', 'C'].forEach((id) => { $('mod-' + id).style.display = id === m ? 'block' : 'none'; });
+      };
+      document.querySelectorAll('.nav-btn[data-mod]').forEach((b) => b.addEventListener('click', () => showMod(b.dataset.mod)));
+
+      const showLab = (labId) => {
+        document.querySelectorAll('#lab-tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.lab === labId));
+        document.querySelectorAll('.lab-panel').forEach((p) => p.classList.toggle('active', p.id === labId));
+      };
+      document.querySelectorAll('#lab-tabs .tab').forEach((t) => t.addEventListener('click', () => showLab(t.dataset.lab)));
+
+      // Calculations (rAF throttled)
+      let raf = 0;
+      const calcAll = () => {
+        raf = 0;
+        // Lab 1
+        const b1 = Math.max(1, num('m1-base', 700));
+        const cut = Math.max(0, Math.min(100, num('m1-cut', 25)));
+        const grow = Math.max(-50, num('m1-grow', 20));
+        const yr = Math.max(1, Math.round(num('m1-yr', 5)));
+        const cap = b1 * (1 - cut / 100);
+        const need = b1 - cap;
+        const intDrop = (1 - (1 - cut / 100) / (1 + grow / 100)) * 100;
+        $('m1-cap').textContent = fmt(cap, 1) + ' t';
+        $('m1-need').textContent = fmt(need, 1) + ' t';
+        $('m1-int').textContent = fmt(intDrop, 1) + '%';
+        const svg1 = $('svg-m1');
+        let pts = [];
+        for (let i = 0; i <= yr; i++) {
+          const x = 30 + (i / yr) * 300;
+          const val = b1 - (need * i) / yr;
+          const y = 100 - (val / b1) * 80;
+          pts.push(x.toFixed(1) + ',' + y.toFixed(1));
+        }
+        svg1.innerHTML = '<polyline fill="none" stroke="#0F4C3A" stroke-width="3" points="' + pts.join(' ') + '"/>' +
+          '<text x="30" y="114" font-size="10" fill="#6B7280">第 0 年 (' + fmt(b1, 0) + ' t)</text>' +
+          '<text x="255" y="114" font-size="10" fill="#6B7280">第 ' + yr + ' 年 (' + fmt(cap, 0) + ' t)</text>';
+
+        // Lab 2
+        const capex = Math.max(0, num('m2-capex', 480));
+        const kwh = Math.max(0, num('m2-kwh', 30));
+        const price = Math.max(0, num('m2-price', 3.4));
+        const om = Math.max(0, num('m2-om', 12));
+        const n = Math.max(1, Math.round(num('m2-n', 8)));
+        const r = Math.max(0.001, num('m2-r', 8) / 100);
+        const cf = kwh * price - om;
+        const pp = cf > 0 ? capex / cf : Infinity;
+        const pvifa = (1 - Math.pow(1 + r, -n)) / r;
+        const npv = cf * pvifa - capex;
+        $('m2-cf').textContent = fmt(cf, 1) + ' 萬';
+        $('m2-pp').textContent = Number.isFinite(pp) ? fmt(pp, 2) + ' 年' : '∞';
+        $('m2-pvifa').textContent = fmt(pvifa, 3);
+        $('m2-npv').textContent = (npv >= 0 ? '+' : '') + fmt(npv, 1) + ' 萬';
+        const npvLow = cf * 0.8 * pvifa - capex;
+        const npvHigh = cf * 1.2 * pvifa - capex;
+        $('m2-sens').textContent = '±20% 敏感度：悲觀(-20%) NPV = ' + fmt(npvLow, 1) + ' 萬 ｜ 樂觀(+20%) NPV = ' + fmt(npvHigh, 1) + ' 萬';
+        let bars = '';
+        let cum = -capex;
+        const maxAbs = Math.max(capex, Math.abs(npv), 100);
+        const bw = Math.max(10, Math.floor(300 / (n + 1)) - 4);
+        for (let t = 0; t <= n; t++) {
+          if (t > 0) cum += cf / Math.pow(1 + r, t);
+          const x = 30 + t * (bw + 4);
+          const h = Math.min(48, (Math.abs(cum) / maxAbs) * 48);
+          const y = cum >= 0 ? 60 - h : 60;
+          bars += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + bw + '" height="' + h.toFixed(1) + '" fill="' + (cum >= 0 ? '#10B981' : '#F59E0B') + '"/>';
+        }
+        $('svg-m2').innerHTML = '<line x1="25" y1="60" x2="345" y2="60" stroke="#9CA3AF" stroke-dasharray="3,3"/>' + bars;
+
+        // Lab 3
+        const m3c = Math.max(0, num('m3-capex', 1000));
+        const crf = Math.max(0, num('m3-crf', 0.1295));
+        const m3om = Math.max(0, num('m3-om', 30));
+        const m3sv = Math.max(0, num('m3-save', 180));
+        const m3t = Math.max(1, num('m3-t', 800));
+        const ann = m3c * crf;
+        const netAnn = ann + m3om - m3sv;
+        const macc = (netAnn * 10000) / m3t;
+        $('m3-ann').textContent = fmt(ann, 1) + ' 萬';
+        $('m3-net').textContent = fmt(netAnn, 1) + ' 萬';
+        $('m3-macc').textContent = fmt(macc, 2) + ' 元/t';
+
+        // Lab 4
+        const m4a = num('m4-a', 20000);
+        const m4b = num('m4-b', 4.5);
+        const m4q = Math.max(0, num('m4-q', 20000));
+        const m4act = Math.max(0, num('m4-act', 96000));
+        const m4base = m4a + m4b * m4q;
+        const m4save = m4base - m4act;
+        const m4pct = m4base > 0 ? (m4save / m4base) * 100 : 0;
+        $('m4-base').textContent = fmt(m4base, 0) + ' 度';
+        $('m4-save').textContent = fmt(m4save, 0) + ' 度';
+        $('m4-pct').textContent = fmt(m4pct, 2) + '%';
+
+        // Lab 5
+        const p1 = Math.max(0, num('m5-p1', 45));
+        const n1 = Math.max(1, num('m5-n1', 1500));
+        const n2 = Math.max(0, num('m5-n2', 1200));
+        const h5 = Math.max(0, num('m5-h', 7200));
+        const pr5 = Math.max(0, num('m5-price', 3.5));
+        const rat = n2 / n1;
+        const p2 = p1 * Math.pow(rat, 3);
+        const pct5 = p1 > 0 ? ((p1 - p2) / p1) * 100 : 0;
+        const fee5 = ((p1 - p2) * h5 * pr5) / 10000;
+        $('m5-ratio').textContent = fmt(rat, 2);
+        $('m5-p2').textContent = fmt(p2, 2) + ' kW';
+        $('m5-pct').textContent = fmt(pct5, 1) + '%';
+        $('m5-fee').textContent = fmt(fee5, 1) + ' 萬';
+
+        // Lab 6
+        const kwp = Math.max(0, num('m6-kwp', 500));
+        const psh = Math.max(0, num('m6-psh', 1200));
+        const pr6 = Math.max(0, num('m6-pr', 0.82));
+        const yr6 = Math.round(num('m6-yr', 114));
+        const fit = num('m6-fit', 3.89);
+        const ref = num('m6-ref', 4.12);
+        const gen = kwp * psh * pr6;
+        $('m6-gen').textContent = fmt(gen, 0) + ' 度';
+        $('m6-rec').textContent = fmt(gen / 1000, 0) + ' 張';
+        $('m6-baseyr').textContent = '民國 ' + (yr6 - 2) + ' 年';
+        const needBreakFee = fit < ref;
+        $('m6-verdict').textContent = needBreakFee ? '須支付分手費（FiT ＜ 基準單價）' : '不須支付分手費（FiT ≥ 基準單價）';
+        $('m6-verdict').className = 'badge ' + (needBreakFee ? 'warn' : 'ok');
+
+        // Lab 7
+        const e7 = Math.max(0, num('m7-e', 100000));
+        const r7 = num('m7-rate', 100);
+        const tver = Math.max(0, num('m7-tver', 10000));
+        const early = Math.max(0, num('m7-early', 0));
+        const intl = Math.max(0, num('m7-intl', 0));
+        const d1 = Math.min(tver * 1.2, e7 * 0.10);
+        const d2 = Math.min(intl, e7 * 0.05);
+        const d3 = Math.min(early * 0.3, e7 * 0.10);
+        const billable = Math.max(0, e7 - d1 - d2 - d3);
+        const fee7 = (billable * r7) / 10000;
+        $('m7-d1').textContent = fmt(d1, 0) + ' t';
+        $('m7-d2').textContent = fmt(d2, 0) + ' t';
+        $('m7-d3').textContent = fmt(d3, 0) + ' t';
+        $('m7-fee').textContent = fmt(fee7, 0) + ' 萬元';
+        const wAll = 320;
+        const wDed = e7 > 0 ? Math.min(wAll, ((d1 + d2 + d3) / e7) * wAll) : 0;
+        $('svg-m7').innerHTML =
+          '<rect x="10" y="18" width="' + wDed.toFixed(1) + '" height="24" rx="4" fill="#10B981"/>' +
+          '<rect x="' + (10 + wDed).toFixed(1) + '" y="18" width="' + (wAll - wDed).toFixed(1) + '" height="24" rx="4" fill="#0F4C3A"/>' +
+          '<text x="10" y="60" font-size="11" fill="#6B7280">綠：總扣抵量 (' + fmt(d1 + d2 + d3, 0) + ' t)　深綠：應繳計費量 (' + fmt(billable, 0) + ' t)</text>';
+
+        // Lab 8
+        const q8 = Math.max(0, num('m8-qty', 50000));
+        const ef8 = Math.max(0, num('m8-ef', 1.8));
+        const eu8 = Math.max(0, num('m8-eu', 60));
+        const fx8 = Math.max(0, num('m8-fx', 35));
+        const tw8 = Math.max(0, num('m8-tw', 300));
+        const t8 = q8 * ef8;
+        const raw8 = (t8 * eu8 * fx8) / 10000;
+        const ded8 = (t8 * tw8) / 10000;
+        const net8 = Math.max(0, raw8 - ded8);
+        $('m8-raw').textContent = fmt(raw8, 0) + ' 萬';
+        $('m8-ded').textContent = fmt(ded8, 0) + ' 萬';
+        $('m8-net').textContent = fmt(net8, 0) + ' 萬';
+        const icp = Math.max(0, num('m8-icp', 1500));
+        const pv8 = Math.max(0, num('m8-pvifa', 7.536));
+        const c1 = 2000 + 480 * pv8 + ((2400 * icp) / 10000) * pv8;
+        const c2 = 3200 + 360 * pv8 + ((80 * icp) / 10000) * pv8;
+        $('m8-c1').textContent = fmt(c1, 0) + ' 萬';
+        $('m8-c2').textContent = fmt(c2, 0) + ' 萬';
+        $('m8-verdict').textContent = c2 < c1 ? '方案二較優（逆轉勝，省 ' + fmt(c1 - c2, 0) + ' 萬）' : '方案一較優（省 ' + fmt(c2 - c1, 0) + ' 萬）';
+      };
+      const schedule = () => { if (!raf) raf = requestAnimationFrame(calcAll); };
+      document.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', schedule));
+
+      // Module B: 12 core questions
+      const Q = [
+        { id: 'Q01', lab: 'l1', title: 'Q01｜絕對減量與排放強度', kw: '關鍵字：絕對量、產量成長、排放強度', stem: '2020年排放10萬t、產量100萬件。2030年絕對減42%、產量增50%，單件強度至少降多少？', feynman: '費曼一句話：先算「總共能排多少」，再除以「未來做多少件」，最後跟以前比下降幅度。', steps: ['2030上限 = 100,000 × (1−0.42) = 58,000 t', '強度比 = (0.58 ÷ 1.50) = 0.3867', '強度下降率 = 1 − 0.3867 = 61.33%'], trap: '不要把「絕對量減 42%」直接當成強度減 42%。' },
+        { id: 'Q02', lab: 'l2', title: 'Q02｜設備汰換 NPV 與簡單回收期（P.42）', kw: '關鍵字：初始投資、年增維運、折現率、PVIFA', stem: '投資 480 萬、年節電 30 萬度×3.4元、年增維運 12 萬，8年、折現率 8%（PVIFA≈5.75）。', feynman: '費曼一句話：先扣維運費算「真淨利」，再把未來 8 年的錢折成今天看有沒有賺。', steps: ['年淨效益 = 30×3.4 − 12 = 90 萬元/年', '簡單回收期 = 480 ÷ 90 = 5.33 年', 'NPV = 90 × 5.7466 − 480 ≈ +37.2 萬元 (>0 可行)'], trap: '算 NPV 不可忘記扣除年增維運成本，也不可直接拿未折現總和減投資。' },
+        { id: 'Q03', lab: 'l3', title: 'Q03｜MACC 與 CRF（P.60）', kw: '關鍵字：CRF、年化成本、損益兩平影子碳價', stem: '投資 1,000 萬、CRF=0.1295、年增維護 30 萬、年節費 180 萬、年減碳 800 t。', feynman: '費曼一句話：把設備錢像房貸一樣攤平到每年，加上維護扣節費，除以減碳量。', steps: ['年化設備成本 = 1,000 × 0.1295 = 129.5 萬', '淨年化成本 = 129.5 + 30 − 180 = −20.5 萬', 'MACC = −205,000 ÷ 800 = −256.25 元/t'], trap: '負 MACC 代表節費大於年化成本，不代表零投資。' },
+        { id: 'Q04', lab: 'l3', title: 'Q04｜折現生命週期減碳成本（P.61）', kw: '關鍵字：PVAF、折現淨成本、折現減量', stem: '投資 900 萬、5年、6%（PVAF=4.21236），年淨節費 100 萬、年減碳 1,500 t。', feynman: '費曼一句話：錢要折現，碳也要用同一把尺折現，時間基準對齊才公平。', steps: ['折現淨成本 = 900 − 100×4.21236 = 478.764 萬', '折現減量 = 1,500 × 4.21236 = 6,318.54 t', '均化成本 = 4,787,640 ÷ 6,318.54 = 757.71 元/t'], trap: '除非題目另定，否則不可用未折現 7,500 t 當分母。' },
+        { id: 'Q05', lab: 'l4', title: 'Q05｜IPMVP 四選項與 E19 迴歸基線', kw: '關鍵字：全設施、交互作用、基線迴歸', stem: 'E = 20,000 + 4.5Q，報告期 Q=20,000、實測 96,000 度，求驗證節電率。', feynman: '費曼一句話：用公式算出「沒改善本來要用多少電」，減掉實際用電才是省下來的。', steps: ['調整後基線 = 20,000 + 4.5×20,000 = 110,000 度', '節電量 = 110,000 − 96,000 = 14,000 度', '節電率 = 14,000 ÷ 110,000 = 12.73%'], trap: 'IPMVP Option C 是方法名稱，原題 E18 正確選項字母是 B。' },
+        { id: 'Q06', lab: 'l5', title: 'Q06｜泵浦相似定律（L21201）', kw: '關鍵字：VFD、變頻、轉速、三次方', stem: '水泵轉速由 1,500 rpm 降為 1,200 rpm（降低 20%），耗電量變化約多少？', feynman: '費曼一句話：轉速打 8 折，耗電量是 0.8 × 0.8 × 0.8，差不多直接腰斬。', steps: ['轉速比 = 1,200 ÷ 1,500 = 0.8', '功率比 = 0.8³ = 0.512', '節電率 = 1 − 0.512 = 48.8% ≈ 49%'], trap: '僅適用負載變動且可變流量系統；長期滿載定流量效果有限。' },
+        { id: 'Q07', lab: 'l6', title: 'Q07｜太陽光電年發電量（L21301）', kw: '關鍵字：kWp、PSH、PR、T-REC', stem: '屋頂光電 500 kWp、年日照峰值 1,200 h、PR=0.82、自用電價 4.5 元/度。', feynman: '費曼一句話：裝置容量 × 日照時數 × 系統打折率 = 一年真正發出的電。', steps: ['年發電量 = 500 × 1,200 × 0.82 = 492,000 度', '年節省電費 = 492,000 × 4.5 = 221.4 萬元', '對應 T-REC = 492 張（每 1,000 度 1 張）'], trap: '矽晶板每升溫 1℃ 效率約降 0.30%–0.50%。' },
+        { id: 'Q08', lab: 'l6', title: 'Q08｜台電躉購合意終止分手費（L21302）', kw: '關鍵字：分手費、前兩年、審定決算單價', stem: '114 年擬終止契約：甲費率 4.2246、乙費率 3.8903；112 年審定單價 4.1246。', feynman: '費曼一句話：拿「終止前兩年」的價格當及格線，低於及格線才要付分手費。', steps: ['比較基準年 = 114 − 2 = 112 年（4.1246 元/度）', '甲 4.2246 > 4.1246 → 不須支付', '乙 3.8903 < 4.1246 → 須支付分手費'], trap: '不要誤抓前一年（113 年）的單價。' },
+        { id: 'Q09', lab: 'l7', title: 'Q09｜臺灣碳費與三種抵換工具（L221/L222）', kw: '關鍵字：TVER 1.2、先期 0.3、國外 5%', stem: '收費排放量 10 萬 t、優惠費率 100 元，各用 1 萬 t 國內/國外/先期額度比較。', feynman: '費曼一句話：國內給 1.2 倍優惠但最多抵 10%；國外最多 5%；先期只給 0.3 倍。', steps: ['國內 TVER：1×1.2=1.2 萬 t → 截斷為 1 萬 t → 900 萬元', '國外碳權：上限 5% = 0.5 萬 t → 950 萬元', '先期額度：1×0.3 = 0.3 萬 t → 970 萬元'], trap: '上限看的是「收費排放量（扣完免費額度後）」的比例。' },
+        { id: 'Q10', lab: 'l8', title: 'Q10｜EU CBAM 抵減計算（虹鋼案例）', kw: '關鍵字：內嵌碳排、EU ETS、已繳碳費抵減', stem: '出口 50,000 t 鋼材、1.8 tCO₂e/t、EU ETS €60/t、匯率 35、臺灣碳費 NT$300/t。', feynman: '費曼一句話：先算歐盟總帳，再扣掉臺灣已繳的碳費，只補差價。', steps: ['總內嵌排放 = 50,000 × 1.8 = 90,000 t', '未抵減 = 90,000 × 60 × 35 = 18,900 萬元', '抵減 2,700 萬後，剩餘應繳 16,200 萬元'], trap: '自願市場 VCU 不能直接抵減 EU CBAM 費用。' },
+        { id: 'Q11', lab: 'l8', title: 'Q11｜影子碳價 NPV 反轉（明達電子）', kw: '關鍵字：影子碳價、PVIFA、高碳鎖定', stem: '天然氣方案年排 2,400 t vs 電熱綠電 80 t，影子碳價 1,500 元/t，PVIFA=7.536。', feynman: '費曼一句話：把 12 年後的碳費風險折算回今天，低碳方案就會反敗為勝。', steps: ['不含碳：方案一 5,617 萬 < 方案二 5,913 萬', '加碳後方案一 = 5,617 + 360×7.536 = 8,330 萬', '加碳後方案二 = 5,913 + 12×7.536 = 6,003 萬（勝）'], trap: '影子碳價是內部決策參數，並非實際現金支出或法定碳費。' },
+        { id: 'Q12', lab: 'l8', title: 'Q12｜碳信用註銷與雙重計算／SLL vs 綠債', kw: '關鍵字：Retirement、對應調整、SLL', stem: '為何已用於抵扣碳費的額度，不能再宣稱 ESG 碳中和？', feynman: '費曼一句話：同一張車票不能搭兩次車，用掉就要蓋作廢章（註銷）。', steps: ['註銷（Retirement）永久標記已使用，禁止轉售', '跨境 ITMO 須做對應調整（Art. 6.2）防兩國重複計入', 'SLL 連結 KPI 利率優惠；綠債嚴格追蹤資金用途'], trap: 'REC 僅代表能源屬性，不可單獨用來宣稱碳中和。' }
+      ];
+
+      let qi = 0;
+      let sc = 1;
+      const updateProg = () => {
+        $('prog-text').textContent = doneSet.size + ' / ' + Q.length;
+        $('prog-fill').style.width = ((doneSet.size / Q.length) * 100).toFixed(0) + '%';
+      };
+      const renderPills = () => {
+        const box = $('q-pills');
+        box.innerHTML = '';
+        Q.forEach((item, idx) => {
+          const b = document.createElement('button');
+          b.className = 'q-pill' + (idx === qi ? ' active' : '') + (doneSet.has(item.id) ? ' done' : '');
+          b.textContent = item.id;
+          b.addEventListener('click', () => { qi = idx; sc = 1; renderQ(); });
+          box.appendChild(b);
+        });
+      };
+      const renderQ = () => {
+        const item = Q[qi];
+        $('q-title').textContent = item.title;
+        $('q-stem').textContent = item.stem;
+        $('q-kw').textContent = item.kw;
+        $('q-feynman').textContent = item.feynman;
+        $('q-trap').textContent = '一秒防雷：' + item.trap;
+        const wrap = $('q-steps');
+        wrap.innerHTML = '';
+        for (let i = 0; i < Math.min(sc, item.steps.length); i++) {
+          const d = document.createElement('div');
+          d.className = 'step-box';
+          d.textContent = 'Step ' + (i + 1) + '：' + item.steps[i];
+          wrap.appendChild(d);
+        }
+        $('q-done').textContent = doneSet.has(item.id) ? '✓ 已掌握' : '標記已掌握';
+        renderPills();
+        updateProg();
+      };
+      $('q-reveal').addEventListener('click', () => { if (sc < Q[qi].steps.length) sc++; renderQ(); });
+      $('q-all').addEventListener('click', () => { sc = Q[qi].steps.length; renderQ(); });
+      $('q-prev').addEventListener('click', () => { qi = (qi - 1 + Q.length) % Q.length; sc = 1; renderQ(); });
+      $('q-next').addEventListener('click', () => { qi = (qi + 1) % Q.length; sc = 1; renderQ(); });
+      $('q-done').addEventListener('click', () => {
+        const id = Q[qi].id;
+        if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+        store.set('ipas_done_v2', Array.from(doneSet));
+        renderQ();
+      });
+      $('q-jump').addEventListener('click', () => { showMod('A'); showLab(Q[qi].lab); });
+
+      // Module C: cheat sheet
+      const cheat = [
+        ['絕對減量 / 強度下降率', '1 − (目標排放÷目標產量) ÷ (基準排放÷基準產量)', 'l1'],
+        ['設備汰換 NPV / 回收期', 'CF = 節電×電價 − 增維護；NPV = CF×PVIFA − 投資', 'l2'],
+        ['MACC / CRF', 'MACC = (投資×CRF + 增維護 − 節費) ÷ 年減碳量', 'l3'],
+        ['折現生命週期減碳成本', '折現淨成本 ÷ 折現減量（分子分母同口徑折現）', 'l3'],
+        ['IPMVP Option C 迴歸基線', '節電率 = (調整後基線 − 實測) ÷ 調整後基線', 'l4'],
+        ['泵浦風機相似定律 (VFD)', 'P₂/P₁ = (N₂/N₁)³（流量一次方、揚程二次方）', 'l5'],
+        ['太陽光電 / T-REC', '年發電 = kWp × PSH × PR；1,000 度 = 1 張 T-REC', 'l6'],
+        ['台電躉購合意終止分手費', '比對「終止前兩年」審定售電單價', 'l6'],
+        ['臺灣碳費扣抵梯度', 'TVER ×1.2(上限10%)、國外(上限5%)、先期 ×0.3', 'l7'],
+        ['EU CBAM 憑證與抵減', '出口量×內嵌碳排×EU ETS×匯率 − 臺灣已繳碳費', 'l8'],
+        ['影子碳價 NPV 反轉', 'CAPEX + OPEX×PVIFA + (排放×影子碳價)×PVIFA', 'l8'],
+        ['註銷 / SLL / 綠色債券', 'Retirement 永久核銷；SLL 看 KPI、綠債看用途', 'l8']
+      ];
+      const renderC = () => {
+        const kw = $('c-search').value.trim().toLowerCase();
+        const tb = $('c-tbody');
+        tb.innerHTML = '';
+        cheat.filter(([k, f]) => !kw || (k + f).toLowerCase().includes(kw)).forEach(([k, f, lab]) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td><strong>' + k + '</strong></td><td>' + f + '</td><td><button class="btn secondary" data-lab="' + lab + '">開啟</button></td>';
+          tb.appendChild(tr);
+        });
+        tb.querySelectorAll('[data-lab]').forEach((b) => {
+          b.addEventListener('click', () => { showMod('A'); showLab(b.dataset.lab); });
+        });
+      };
+      $('c-search').addEventListener('input', renderC);
+
+      $('btn-reset-all').addEventListener('click', () => { location.reload(); });
+
+      renderQ();
+      renderC();
+      calcAll();
+    })();
+  </script>
+</body>
+</html>
