@@ -7,3 +7,5 @@ Thumbs.db
 .env
 .env.local
 *.key
+skills/youtube-agent-builder
+skills/smart-file-organizer
