@@ -189,6 +189,7 @@
     <button class="side-item" onclick="switchView('calc', this)"><span>🧮 互動計算實驗室</span><span class="side-badge">實務</span></button>
     <button class="side-item" onclick="switchView('wrong', this)"><span>❌ 錯題本待複習</span><span class="side-badge" id="badge-wrong-q">0題</span></button>
     <button class="side-item" onclick="switchView('learn', this)"><span>🎓 教育學習中心</span><span class="side-badge">v8.2</span></button>
+    <button class="side-item" onclick="switchView('lab', this)"><span>🧪 iPAS 互動實驗室</span><span class="side-badge">Q01-Q16</span></button>
 
     <div class="side-group-lbl">雙向資源與筆記</div>
     <button class="side-item" onclick="switchView('sync', this)"><span>🔄 GAS / 15欄CSV / Obsidian</span></button>
@@ -212,6 +213,7 @@
       <button class="top-tab" onclick="switchView('sync')">GAS 與 CSV</button>
       <button class="top-tab" onclick="switchView('wrong')">錯題本</button>
       <button class="top-tab" onclick="switchView('learn')">🎓 教育學習</button>
+      <button class="top-tab" onclick="switchView('lab')">🧪 互動實驗室</button>
       <a class="top-tab" href="https://gemini.google.com/share/12c701f572b86f29ffba164ed6d88249?skid=61bf9da8-2655-4ce4-b93b-592c1bc8c4b3" target="_blank" style="text-decoration:none;">📘 低碳化精修班</a>
       <a class="top-tab" href="https://gemini.google.com/share/2290121332cd46f726928e34fc50554e?skid=2e871b9a-e1ad-48b5-b498-11b3bdfde6a7" target="_blank" style="text-decoration:none;">📗 淨零管理進階</a>
     </div>
@@ -543,6 +545,11 @@
 
     <!-- ================= 畫面 5：GAS / 15 欄 CSV / Obsidian 雙向資料中控台 ================= -->
     <div id="view-learn" class="hidden"><div id="learn-body"></div></div>
+    <div id="view-lab" class="hidden">
+      <h2>🧪 iPAS 互動實驗室（Q01-Q16）</h2>
+      <p><a href="https://xiangyangcheng.github.io/central-ai-skills/ipas-netzero-web/" target="_blank">在新分頁開啟 ↗</a></p>
+      <iframe src="https://xiangyangcheng.github.io/central-ai-skills/ipas-netzero-web/" style="width:100%;height:80vh;border:1px solid var(--border-light);border-radius:10px;background:#fff;" loading="lazy"></iframe>
+    </div>
     <div id="view-sync" class="hidden">
       <div class="white-panel">
         <h2 style="margin-bottom:10px;">🔄 雲端 GAS（15NRH...）⇄ 15 欄 CSV ⇄ Obsidian 同步中心</h2>
@@ -1185,7 +1192,7 @@ function saveGasUrlAndReconnect() {
 }
 
 function switchView(viewName, sideBtn = null) {
-  ["home", "exam", "calc", "wrong", "sync", "learn"].forEach(v => {
+  ["home", "exam", "calc", "wrong", "sync", "learn", "lab"].forEach(v => {
     document.getElementById("view-" + v).classList.add("hidden");
   });
   document.getElementById("view-" + viewName).classList.remove("hidden");
