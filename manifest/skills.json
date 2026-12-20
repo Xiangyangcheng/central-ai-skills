@@ -41,23 +41,6 @@
     "health": "green"
   },
   {
-    "name": "three-tier-integration-audit",
-    "files": 1,
-    "description": "執行三層系統（Obsidian 1.14.5 + 中央技能庫 + Google Sheets 雙軌題庫）安全整合與四重品質查驗",
-    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/three-tier-integration-audit/SKILL.md",
-    "category": "系統稽核",
-    "in_cloud": true,
-    "in_local": true,
-    "shared_agents": [
-      "Gemini",
-      "Claude",
-      "Codex",
-      "Agents"
-    ],
-    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
-    "health": "green"
-  },
-  {
     "name": "youtube-agent-builder",
     "files": 1,
     "description": "賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並將多支教學影片沉澱為專屬領域專家 Skill。",
@@ -111,7 +94,7 @@
   {
     "name": "archify",
     "files": 1,
-    "description": "尚無中文簡介（建議補充 description 欄位）",
+    "description": "免費、MIT 授權、免 API Key 的系統架構視覺化技能。當使用者要求「畫出系統架構圖」、「生成一頁式架構解答」或進行 PR／專案架構診斷時，將想法、計畫或程式碼庫轉化為單檔零依賴的互動式 HTML + 內嵌 SVG 架構圖（如 doc",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/archify/SKILL.md",
     "category": "程式開發",
     "in_cloud": true,
@@ -123,7 +106,7 @@
       "Agents"
     ],
     "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
-    "health": "yellow"
+    "health": "green"
   },
   {
     "name": "auto-verify-deliver",
@@ -1160,7 +1143,7 @@
       "Agents"
     ],
     "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
-    "health": "orange"
+    "health": "green"
   },
   {
     "name": "tri-agent-orchestrator",
