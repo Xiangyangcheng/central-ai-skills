@@ -1,0 +1,56 @@
+{
+  "updated_at": "2026-12-20",
+  "environment": "termux-android-arm64",
+  "guardrails": "GUARDRAILS.md",
+  "tools": [
+    {
+      "id": "granite-docling-v2-cloud",
+      "tier": "priority",
+      "mode": "cloud-hf-space-no-local",
+      "url": "https://huggingface.co/spaces/ibm-granite/granite-docling-v2-playground",
+      "repo": "https://huggingface.co/ibm-granite/granite-docling-v2-2b",
+      "license": "Apache-2.0",
+      "privacy_gate": "no-client-or-inspection-pdfs",
+      "status": "installed"
+    },
+    {
+      "id": "prompt-and-agent-engineering-ref",
+      "tier": "priority",
+      "mode": "web-book-readonly",
+      "url": "https://o2eg.github.io/prompt-and-agent-engineering/",
+      "repo": "https://github.com/O2eg/prompt-and-agent-engineering",
+      "privacy_gate": "none-readonly",
+      "status": "installed"
+    },
+    {
+      "id": "getfoss-discovery",
+      "tier": "priority",
+      "mode": "catalog-plus-github-releases-api",
+      "url": "https://getfoss.space",
+      "repo": "https://github.com/Setups-Works/getfoss",
+      "license": "MIT",
+      "privacy_gate": "verify-sha256-official-release-only",
+      "status": "installed"
+    },
+    {
+      "id": "explainer-video",
+      "tier": "optional",
+      "mode": "skill-only-html-preview-no-local-render",
+      "url": "https://doorlessai.github.io/explainer-video/",
+      "repo": "https://github.com/doorlessai/explainer-video",
+      "license": "MIT",
+      "privacy_gate": "audit-before-use-668char-desc",
+      "status": "installed-skill-only-audited"
+    },
+    {
+      "id": "unlimited-svg-cloud",
+      "tier": "optional",
+      "mode": "cloud-hf-space-zerogpu",
+      "url": "https://huggingface.co/spaces/baidu/Unlimited-SVG",
+      "repo": "https://github.com/baidu/Unlimited-SVG",
+      "license": "MIT",
+      "privacy_gate": "no-client-confidential-images",
+      "status": "installed"
+    }
+  ]
+}
