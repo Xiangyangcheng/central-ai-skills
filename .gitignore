@@ -9,3 +9,5 @@ Thumbs.db
 *.key
 skills/youtube-agent-builder
 skills/smart-file-organizer
+skills/.system/
+sources/
