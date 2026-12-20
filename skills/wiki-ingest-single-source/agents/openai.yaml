@@ -1,0 +1,6 @@
+interface:
+  display_name: "Wiki 單一來源攝取"
+  short_description: "依 AGENTS.md 攝取單一 raw/ 檔案並融合更新 wiki/"
+
+policy:
+  allow_implicit_invocation: false

@@ -1,17 +1,5 @@
 [
   {
-    "name": "archify",
-    "files": 1,
-    "description": "免費、MIT 授權、免 API Key 的系統架構視覺化技能。當使用者要求「畫出系統架構圖」、「生成一頁式架構解答」或進行 PR／專案架構診斷時，將想法、計畫或程式碼庫轉化為單檔零依賴的互動式 HTML + 內嵌 SVG 架構圖（如 doc",
-    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/archify/SKILL.md",
-    "category": "程式開發",
-    "in_cloud": true,
-    "in_local": false,
-    "shared_agents": [],
-    "cross_sync_label": "",
-    "health": "green"
-  },
-  {
     "name": "modern-web-guidance",
     "files": 1,
     "description": "在撰寫、重構或審查 HTML、CSS、JavaScript 與前端網頁專案時，強制調用 Google Chrome Modern Web Guidance 1.0 指南，並嚴格遵守先問後答、進度追蹤與完整程式碼輸出規範。",
@@ -51,18 +39,6 @@
     ],
     "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
     "health": "green"
-  },
-  {
-    "name": "stitch-gemini-3d",
-    "files": 0,
-    "description": "尚無中文簡介（建議補充 description 欄位）",
-    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/stitch-gemini-3d/SKILL.md",
-    "category": "程式開發",
-    "in_cloud": true,
-    "in_local": false,
-    "shared_agents": [],
-    "cross_sync_label": "",
-    "health": "red"
   },
   {
     "name": "three-tier-integration-audit",
@@ -131,6 +107,23 @@
     ],
     "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
     "health": "green"
+  },
+  {
+    "name": "archify",
+    "files": 1,
+    "description": "尚無中文簡介（建議補充 description 欄位）",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/archify/SKILL.md",
+    "category": "程式開發",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "yellow"
   },
   {
     "name": "auto-verify-deliver",
@@ -273,6 +266,40 @@
     "files": 1,
     "description": "Unpack a broad standard or competency descriptor into specific, assessable success criteria and sub-skills. Use when int",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/competency-unpacker/SKILL.md",
+    "category": "程式開發",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "copilot-fetch-x",
+    "files": 4,
+    "description": "Fetch the content of an X (Twitter) post using Copilot Plus. Use when the user shares an x.com or twitter.com URL and wa",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/copilot-fetch-x/SKILL.md",
+    "category": "搜尋檢索",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "copilot-youtube-transcript",
+    "files": 4,
+    "description": "Fetch the transcript of a YouTube video using Copilot Plus. Use when the user shares a YouTube URL and wants its content",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/copilot-youtube-transcript/SKILL.md",
     "category": "程式開發",
     "in_cloud": true,
     "in_local": true,
@@ -439,6 +466,23 @@
     "health": "green"
   },
   {
+    "name": "explainer-video",
+    "files": 7,
+    "description": "Replicate the visual styles of 100+ iconic YouTube 3D & animation channels including Vox, Kurzgesagt, Fern, 3Blue1Brown,",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/explainer-video/SKILL.md",
+    "category": "影音多媒體",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
     "name": "free-web-fetch",
     "files": 1,
     "description": "免費、MIT 授權、免 Key 的公開網頁與社群貼文（oEmbed / 公開 JSON）純 Python 讀取技能，取代付費 Copilot Plus。",
@@ -478,6 +522,23 @@
     "description": "Generate images using AI. Use when asked to generate, create, or make images, textures, icons, sprites, artwork, visual ",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/generate-image/SKILL.md",
     "category": "影音多媒體",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "getfoss-discovery",
+    "files": 2,
+    "description": "在小米平板 8 透過 GetFoss 探索 Android/跨平台 FOSS 應用，並僅經官方 GitHub Releases API 取得 APK 連結與核對 SHA-256 雜湊。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/getfoss-discovery/SKILL.md",
+    "category": "程式開發",
     "in_cloud": true,
     "in_local": true,
     "shared_agents": [
@@ -546,6 +607,23 @@
     "description": "鎖定補充 Skill 3/5（GarethManning／第 20 領域／學習者互動與記憶強化）：運用 retrieve-first、信心校準與漸進提示策略強化考前記憶與弱點診斷，範圍鎖死 IPMVP 與 iPAS 中級，不得覆蓋主 Ski",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/gm-domain20-learner-memory/SKILL.md",
     "category": "教育測驗",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "granite-docling-v2-cloud",
+    "files": 2,
+    "description": "透過 IBM 官方 Granite Docling V2 Playground HF Space（雲端 ZeroGPU）將非敏感的 iPAS/IPMVP/法規掃描 PDF 轉為 Markdown 存入 my-knowledge-base/r",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/granite-docling-v2-cloud/SKILL.md",
+    "category": "程式開發",
     "in_cloud": true,
     "in_local": true,
     "shared_agents": [
@@ -779,6 +857,23 @@
     "health": "green"
   },
   {
+    "name": "prompt-and-agent-engineering-ref",
+    "files": 2,
+    "description": "唯讀參考 O2eg/prompt-and-agent-engineering 免費線上書（簡中/英/韓/俄/西），用於健檢 my-knowledge-base/AGENTS.md 與 central-ai-skills 規範結構。僅讀網頁書",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/prompt-and-agent-engineering-ref/SKILL.md",
+    "category": "系統稽核",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
     "name": "pstack",
     "files": 1,
     "description": "執行嚴謹的工程除錯與開發流程：先重現問題並建立最小測試案例，確認失敗原因後再修改程式碼，最後驗證測試通過。",
@@ -800,6 +895,23 @@
     "files": 1,
     "description": "永續、能源與認證官方考情與法規搜集員",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/reg-collector/SKILL.md",
+    "category": "搜尋檢索",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "regulation-scout",
+    "files": 1,
+    "description": "追蹤台灣淨零碳排與能源管理最新法規動態，產出情報草稿至 01_Inbox_Raw/ (v7.3)",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/regulation-scout/SKILL.md",
     "category": "搜尋檢索",
     "in_cloud": true,
     "in_local": true,
@@ -1086,10 +1198,27 @@
   },
   {
     "name": "universal-examprep-skill",
-    "files": 603,
+    "files": 437,
     "description": "帮助学生在临考前进行结构化极速复习：解析课程资料/大纲/重点，按章节生成 wiki 知识库与标准题库，组织针对性刷题与判分，并记录复习进度和错题。当用户即将考试、需要快速复习计划、练习题、错题复盘或考前小抄时使用（关键词：期末/备考/复习/",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/universal-examprep-skill/SKILL.md",
     "category": "教育測驗",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "unlimited-svg-cloud",
+    "files": 2,
+    "description": "透過百度官方 Unlimited-SVG Hugging Face Space（ZeroGPU）將教材圖示與 3D UI 標誌轉為可編輯 SVG。禁止在本機下載 2.5 GB ONNX/PyTorch 權重，禁止上傳敏感圖檔。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/unlimited-svg-cloud/SKILL.md",
+    "category": "程式開發",
     "in_cloud": true,
     "in_local": true,
     "shared_agents": [
@@ -1107,6 +1236,40 @@
     "description": "工程與驗證稽核鐵律：禁止未經真實執行的虛假回報，規定精準驗證網頁 HTML 與指令證據的方法。",
     "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/verification-and-audit-discipline/SKILL.md",
     "category": "系統稽核",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "wiki-ingest-single-source",
+    "files": 2,
+    "description": "當使用者明確要求攝取 raw/ 內的單一檔案並依 AGENTS.md 融合更新 wiki/ 時使用。每次僅處理一個指定來源，不可用於批量改寫或純問答。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/wiki-ingest-single-source/SKILL.md",
+    "category": "其他工具",
+    "in_cloud": true,
+    "in_local": true,
+    "shared_agents": [
+      "Gemini",
+      "Claude",
+      "Codex",
+      "Agents"
+    ],
+    "cross_sync_label": "🔗 跨端共用（Gemini / Claude / Codex / Agents）",
+    "health": "green"
+  },
+  {
+    "name": "wiki-lint-readonly",
+    "files": 2,
+    "description": "當使用者要求檢查 my-knowledge-base 的孤兒頁、失效 wikilink、重複概念卡、過期 needs_verification 項目或 index.md 遺漏時使用。全程唯讀，不修改任何檔案。",
+    "raw_url": "https://raw.githubusercontent.com/Xiangyangcheng/central-ai-skills/main/skills/wiki-lint-readonly/SKILL.md",
+    "category": "其他工具",
     "in_cloud": true,
     "in_local": true,
     "shared_agents": [

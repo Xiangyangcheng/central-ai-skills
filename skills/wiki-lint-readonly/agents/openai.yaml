@@ -1,0 +1,6 @@
+interface:
+  display_name: "Wiki 唯讀健檢"
+  short_description: "唯讀掃描 wiki/ 的孤兒頁、失效連結與待查核卡片"
+
+policy:
+  allow_implicit_invocation: true

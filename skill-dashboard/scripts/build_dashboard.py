@@ -330,6 +330,8 @@ def scan_skills(repo_dir: Path = REPO_DIR) -> Tuple[List[Dict[str, object]], Lis
                 continue
 
             entry = inspect_entry(label, item, in_cloud=True, in_local=False, is_repo_root=is_repo_root)
+            if entry.get("health_label") == "🔴 缺說明檔":
+                continue
             resolved_item = entry["_resolved"]
             norm_key = item.name.lower().replace("-", "").replace("_", "")
 
