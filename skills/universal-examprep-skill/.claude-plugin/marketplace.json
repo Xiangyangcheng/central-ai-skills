@@ -1,0 +1,43 @@
+{
+  "name": "exam-cram-coach",
+  "owner": {
+    "name": "ZeKaiNie",
+    "url": "https://github.com/ZeKaiNie"
+  },
+  "metadata": {
+    "description": "Exam Cram Coach: an offline exam-prep tutor skill that teaches the way your exam is graded: problem by problem from your own course files, every solution from the formula sheet, one-condition variants, line-by-line grading, page citations.",
+    "version": "6.0.0"
+  },
+  "plugins": [
+    {
+      "name": "universal-exam-cram-coach",
+      "source": "./skills",
+      "strict": false,
+      "description": "Exam prep from your own course files, problem first: each lecture idea taught inside the first problem that needs it, solutions from the formula sheet, one-condition variants in your teacher's style, grading like the grader, page citations, progress kept across chats. 期末复习·以题目为核心·变形题·错题本·小抄.",
+      "version": "6.0.0",
+      "author": {
+        "name": "ZeKaiNie",
+        "url": "https://github.com/ZeKaiNie"
+      },
+      "homepage": "https://github.com/ZeKaiNie/universal-examprep-skill",
+      "repository": "https://github.com/ZeKaiNie/universal-examprep-skill",
+      "license": "MIT",
+      "category": "education",
+      "keywords": [
+        "exam-prep",
+        "study",
+        "tutor",
+        "quiz",
+        "cheat-sheet",
+        "education",
+        "students",
+        "pdf",
+        "期末复习",
+        "刷题"
+      ],
+      "skills": [
+        "./universal-exam-cram-coach"
+      ]
+    }
+  ]
+}
