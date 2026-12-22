@@ -1,0 +1,5 @@
+name: zh_tw_professional_infographic
+version: 2.0.0
+language: zh-TW
+description: 繁體中文專業資訊圖表：無文字底圖＋向量疊字，圖表品質可量測驗收
+entry: SKILL.md
