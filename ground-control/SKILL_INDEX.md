@@ -1,13 +1,14 @@
 # OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)
-> **Updated**: 2026-12-20 10:48 | **Total**: 78 (☁️ 雲端可用 78 / 🔗 跨端同步 75 / 🟠 疑似重複 0) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
+> **Updated**: 2026-12-22 15:51 | **Total**: 82 (☁️ 雲端可用 82 / 🔗 跨端同步 78 / 🟠 疑似重複 0) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
 > **鐵律**: 全程唯讀不刪改任何檔案（清理須確認並歸檔至 `_archive/`）；Symlink 指向 `~/central-ai-skills/skills` 自動合併為單一卡片不重複警示；本機路徑已遮罩為 `~/...`；查無真實日誌時使用次數一律標示「未知」。
 
 | 技能名稱 | 部署與跨端狀態 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `modern-web-guidance` | ☁️雲端 | 雲端倉庫 (Central) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 在撰寫、重構或審查 HTML、CSS、JavaScript 與前端網頁專案時，強制調用 Google Chro |
 | `skill-dashboard` | ☁️雲端 | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權、免 Key、無 Termux 依賴的 GitHub Pages 一頁式全生態專屬技能管理面 |
-| `smart-file-organizer` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 賦予本機所有 AI 代理「自動備份、多圖與檔案智慧分類、標準化批次重命名、跨文件資料萃取合併（Word/PDF |
-| `youtube-agent-builder` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central) | 影音多媒體 | 🟢 正常 | 需Key | 未知 | 賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並 |
+| `smart-file-organizer` | ☁️雲端 | 雲端倉庫 (Central) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 賦予本機所有 AI 代理「自動備份、多圖與檔案智慧分類、標準化批次重命名、跨文件資料萃取合併（Word/PDF |
+| `youtube-agent-builder` | ☁️雲端 | 雲端倉庫 (Central) | 影音多媒體 | 🟢 正常 | 需Key | 未知 | 賦予本機所有 AI 代理「聽懂逐字稿（耳朵）」與「看懂畫面時間軸（眼睛）」的 YouTube 影音解析能力，並 |
+| `agy-fast` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 搜尋檢索 | 🟢 正常 | 免Key免費 | 未知 | Google Antigravity 原生零依賴本機 MCP 批量加速插件（INK-Q/agy-fast）安全 |
 | `all-in-one-memory-master` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 1. **優先讀 (Read First)**：任何任務開始前，必須優先讀取 `~/central-ai-sk |
 | `anthropic-skills` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 套用官方標準技能設計與結構化文件處理規範（支援 Markdown、試算表與 PDF 結構化萃取）。 |
 | `archify` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權、免 API Key 的系統架構視覺化技能。當使用者要求「畫出系統架構圖」、「生成一頁式架構 |
@@ -65,6 +66,7 @@
 | `reverse-engineering` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 跨平台逆向工程與靜態安全分析專家（支援 Android APK/DEX、前端 JS 反混淆、原生二進位 ELF |
 | `skill-creator` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 教育測驗 | 🟢 正常 | 免Key免費 | 未知 | 跨 AI 生態通用標準技能建立器（對齊 tw-gemini-edu-modular-skill-builder |
 | `spec-kit` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 規格驅動開發規範：先寫清楚功能規格、輸入輸出格式與驗收標準（PLAN.md），確認後才允許生成實作程式碼。 |
+| `superpowers` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 複雜多檔工程與重構專用之結構化研發流水線（obra/superpowers 精選安全無 Hook 版）：涵蓋頭 |
 | `systematic-debug` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 當遇到程式報錯、指令失敗或非預期行為時，強制先收集錯誤日誌與分析根本原因（Root Cause），列出修復方案 |
 | `tablet-anti-truncation-guard` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 1. 任何輸出、Email 通知、終端機訊息或網頁介面中的 URL，**必須完整顯示原始連結**。 |
 | `teaching-designer` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 專為教師與課程設計者打造，在撰寫教案、講義或考卷前，強制先一次問完教學對象、課綱範圍、題型與難度比例；確認藍圖 |
@@ -72,13 +74,15 @@
 | `termux-helper` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 專為 Android Termux 環境設計，在安裝套件或執行系統指令前，優先檢查 pkg 預編譯包以避免漫長 |
 | `termux-router-cleaner` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 一鍵清理 Termux 本地路由器與知識庫的殘留快取、日誌與暫存檔，並自動檢測補齊缺失的 Node.js 套件 |
 | `three-tier-integration-audit` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 執行三層系統（Obsidian 1.14.5 + 中央技能庫 + Google Sheets 雙軌題庫）安全整 |
+| `tokless` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 零外部依賴 Node.js（>=18）程式碼骨架提取、跨目錄抗漂移符號切片與離線 0-Token 會話帳單／M |
 | `tri-agent-orchestrator` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 協調 Hermes、Gemini CLI 與 Claude Code 之間的記憶交接、任務分工編排，並在每次任 |
 | `tw-gemini-edu-modular-skill-builder` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 搜尋檢索 | 🟢 正常 | 免Key免費 | 未知 | 免費、MIT 授權的 Document 2 Skill 繁體中文教育與法規模組化技能生成器。將 PDF 講義、 |
+| `ui-ux-pro-max` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 搜尋檢索 | 🟢 正常 | 免Key免費 | 未知 | UI/UX design intelligence for web, mobile, and desktop. |
 | `universal-examprep-skill` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 教育測驗 | 🟢 正常 | 免Key免費 | 未知 | 帮助学生在临考前进行结构化极速复习：解析课程资料/大纲/重点，按章节生成 wiki 知识库与标准题库，组织针对 |
 | `unlimited-svg-cloud` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 透過百度官方 Unlimited-SVG Hugging Face Space（ZeroGPU）將教材圖示與  |
 | `verification-and-audit-discipline` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 系統稽核 | 🟢 正常 | 免Key免費 | 未知 | 工程與驗證稽核鐵律：禁止未經真實執行的虛假回報，規定精準驗證網頁 HTML 與指令證據的方法。 |
 | `wiki-ingest-single-source` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 當使用者明確要求攝取 raw/ 內的單一檔案並依 AGENTS.md 融合更新 wiki/ 時使用。每次僅處理 |
 | `wiki-lint-readonly` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 其他工具 | 🟢 正常 | 免Key免費 | 未知 | 當使用者要求檢查 my-knowledge-base 的孤兒頁、失效 wikilink、重複概念卡、過期 ne |
+| `zh-tw-professional-infographic` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 以繁體中文製作高可讀性專業資訊圖表。先生成無文字視覺底圖，再以向量或程式排版疊加精確文字；圖表品質以可量測標準 |
 | `zn-distractor-error-analysis` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 教育測驗 | 🟢 正常 | 免Key免費 | 未知 | 鎖定補充 Skill 5/5（ZeKaiNie／誘答設計／錯題剖析）：強化考場陷阱選項設計與出題者視角逐項誘答 |
 | `zn-source-grounding` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 鎖定補充 Skill 4/5（ZeKaiNie／講義溯源防幻覺／依據本地講義出題）：強制所有考點、公式與試題溯 |
-| `zh-tw-professional-infographic` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 影音多媒體 | 🟢 正常 | 免Key免費 | 未知 | 繁體中文專業資訊圖表生成，管控圖表品質、字級下限、字距行距、防模糊與對比，逐字校對。 |
