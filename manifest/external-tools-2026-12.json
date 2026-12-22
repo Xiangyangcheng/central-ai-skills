@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-22",
   "environment": "termux-android-arm64",
   "guardrails": "GUARDRAILS.md",
   "tools": [
@@ -51,6 +51,66 @@
       "license": "MIT",
       "privacy_gate": "no-client-confidential-images",
       "status": "installed"
+    },
+    {
+      "id": "ui-ux-pro-max",
+      "tier": "priority",
+      "mode": "local-stdlib-python-skill",
+      "url": "https://uupm.cc/",
+      "repo": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "license": "MIT",
+      "privacy_gate": "audited-zero-network-stdlib-only",
+      "status": "installed-audited"
+    },
+    {
+      "id": "tokless",
+      "tier": "priority",
+      "mode": "skill-plus-zero-dep-node18-cli",
+      "url": "https://github.com/daoif/tokless",
+      "repo": "https://github.com/daoif/tokless",
+      "license": "MIT",
+      "privacy_gate": "audited-zero-network-no-default-guard-hook",
+      "status": "installed-audited"
+    },
+    {
+      "id": "superpowers",
+      "tier": "optional",
+      "mode": "curated-on-demand-skill-no-forced-hook",
+      "url": "https://github.com/obra/superpowers",
+      "repo": "https://github.com/obra/superpowers",
+      "license": "MIT",
+      "privacy_gate": "audited-complex-tasks-only-single-worktree",
+      "status": "installed-curated-audited"
+    },
+    {
+      "id": "agy-fast",
+      "tier": "priority",
+      "mode": "local-mcp-plugin-node20-skill-guide",
+      "url": "https://github.com/INK-Q/agy-fast",
+      "repo": "https://github.com/INK-Q/agy-fast",
+      "license": "MIT",
+      "privacy_gate": "audited-notify-update-only-no-skip-permissions",
+      "status": "installed-guide-audited"
+    },
+    {
+      "id": "antigravity-usage-monitor",
+      "tier": "optional",
+      "mode": "local-ide-desktop-monitor-plugin",
+      "url": "https://github.com/yuhuan-dev/antigravity-usage-monitor",
+      "repo": "https://github.com/yuhuan-dev/antigravity-usage-monitor",
+      "license": "MIT",
+      "privacy_gate": "readonly-monitor-only-disable-high-risk-and-auto-switch",
+      "status": "audited-not-installed-ide-plugin"
+    },
+    {
+      "id": "antigravity-auto-accept",
+      "tier": "rejected",
+      "mode": "ide-cdp-or-uiautomation-auto-clicker",
+      "url": "https://github.com/yazanbaker94/AntiGravity-AutoAccept",
+      "repo": "https://github.com/yazanbaker94/AntiGravity-AutoAccept",
+      "license": "MIT",
+      "privacy_gate": "blocked-cdp-9333-and-guardrails-no-yolo",
+      "status": "rejected-security-risk"
     }
   ]
 }
