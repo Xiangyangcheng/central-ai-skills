@@ -19,9 +19,14 @@ Turn any topic, article, codebase, or voiceover into a broadcast-grade **1080p H
    - If neither directory contains `core/runtime/stage.js` and `node_modules/three` (for example, when installed standalone via `npx skills add doorlessai/explainer-video`), bootstrap the local 3D engine once:
 
 ```bash
-mkdir -p "$HOME/.cache/doorlessai"
+# 鎖定已審計之上游 Commit SHA，避免自動拉取未審查變更
+EXPLAINER_COMMIT="54a75ec737d3f184998b5efeff1e823d6253c048"
+mkdir -p "$HOME/.cache/doorlessai/explainer-video"
 if [ ! -d "$HOME/.cache/doorlessai/explainer-video/.git" ]; then
-  git clone --depth 1 https://github.com/doorlessai/explainer-video.git "$HOME/.cache/doorlessai/explainer-video"
+  git -C "$HOME/.cache/doorlessai/explainer-video" init
+  git -C "$HOME/.cache/doorlessai/explainer-video" remote add origin https://github.com/doorlessai/explainer-video.git
+  git -C "$HOME/.cache/doorlessai/explainer-video" fetch --depth 1 origin "$EXPLAINER_COMMIT"
+  git -C "$HOME/.cache/doorlessai/explainer-video" checkout --detach FETCH_HEAD
 fi
 npm --prefix "$HOME/.cache/doorlessai/explainer-video" install
 ```

@@ -16,11 +16,11 @@ description: 在撰寫、重構或審查 HTML、CSS、JavaScript 與前端網頁
 獲得使用者確認後，針對實作功能在專案目錄執行本地檢索，取得現代標準寫法：
 1. **技術關鍵字查詢**（例如 `dialog`、`popover`、`scroll animation`、`grid`、`view transitions`）：
    ```bash
-   npx --yes modern-web-guidance@latest query "<技術關鍵字>"
+   npx --yes modern-web-guidance@1.0.5 query "<技術關鍵字>"
    ```
 2. **舊專案掃描**（若為修改現有專案時執行）：
    ```bash
-   npx --yes modern-web-guidance@latest scan
+   npx --yes modern-web-guidance@1.0.5 scan
    ```
 
 ## 第三階段：程式碼產出與防護規範

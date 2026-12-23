@@ -64,12 +64,19 @@ case $choice in
   3) hermes chat -m "$APP_BRIDGE_PROMPT"; bash "$REPO_DIR/auto_sync_engine.sh" ;;
   4)
     echo "$APP_BRIDGE_PROMPT" | termux-clipboard-set
-    pgrep -f "antigravity serve-web" >/dev/null || nohup antigravity serve-web --no-sandbox --user-data-dir=/root/.antigravity-data --host 127.0.0.1 --port 8080 --without-connection-token > "$REPO_DIR/agy.log" 2>&1 &
+    TOKEN_FILE="$HOME/.antigravity_web_token"
+    if [ ! -s "$TOKEN_FILE" ]; then
+      umask 077
+      python3 -c "import secrets; print(secrets.token_hex(24))" > "$TOKEN_FILE"
+    fi
+    chmod 600 "$TOKEN_FILE"
+    WEB_TOKEN=$(tr -d '\r\n' < "$TOKEN_FILE")
+    pgrep -f "antigravity serve-web" >/dev/null || nohup antigravity serve-web --no-sandbox --user-data-dir=/root/.antigravity-data --host 127.0.0.1 --port 8080 --connection-token-file "$TOKEN_FILE" > "$REPO_DIR/agy.log" 2>&1 &
     sleep 2
-    am start -a android.intent.action.VIEW -d "http://127.0.0.1:8080" >/dev/null 2>&1
+    am start -a android.intent.action.VIEW -d "http://127.0.0.1:8080/?tkn=${WEB_TOKEN}" >/dev/null 2>&1
     sleep 2
     am start -n com.termux/.app.TermuxActivity >/dev/null 2>&1
-    echo "AGY 已啟動並複製記憶至剪貼簿，焦點已切回 Termux！"
+    echo "AGY 已啟動並複製記憶至剪貼簿（已啟用本機連線權杖保護），焦點已切回 Termux！"
     ;;
   5)
     echo "$APP_BRIDGE_PROMPT" | termux-clipboard-set
