@@ -26,7 +26,7 @@ def generate_image(prompt, output_path, model="gemini-2.5-flash-image"):
         print("錯誤：找不到 GEMINI_API_KEY，請確認 ~/.hermes/.env 設定。", file=sys.stderr)
         sys.exit(1)
 
-    url = f"https://googleapis.com{model}:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
@@ -37,7 +37,10 @@ def generate_image(prompt, output_path, model="gemini-2.5-flash-image"):
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        },
         method="POST"
     )
 
