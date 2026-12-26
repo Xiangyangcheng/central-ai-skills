@@ -1,0 +1,5 @@
+name: blender_mcp_safe_workflow
+version: 1.0.0
+language: zh-TW
+description: Antigravity 官方 Blender 插件與 Blender Lab MCP 安全工作流：Blender 5.1+ 雙端安裝排錯 SOP、bpy 安全護欄紅線與四大 3D 實務流程
+entry: SKILL.md
