@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>互動式教學網頁骨架範本｜Interactive Teaching WebApp</title>
+  <style>
+    :root {
+      --bg-sidebar: #0f2f2f;
+      --bg-sidebar-hover: #184242;
+      --accent-teal: #14968c;
+      --accent-amber: #f59e0b;
+      --bg-main: #f4f7f8;
+      --bg-card: #ffffff;
+      --text-main: #102a2e;
+      --text-muted: #52676b;
+      --border: #dde5e7;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: var(--bg-sidebar);
+      color: #ecf4f4;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--accent-teal); display: grid; place-items: center;
+      font-weight: 700; font-size: 18px; color: #fff;
+    }
+    .brand h1 { margin: 0; font-size: 16px; line-height: 1.3; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: #9ec0c0; }
+    .progress-box {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+    }
+    .progress-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .bar { height: 7px; background: rgba(255,255,255,0.16); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .bar > div { height: 100%; background: var(--accent-amber); width: 0%; transition: width 0.25s ease; }
+    .state-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .state-btn {
+      background: rgba(255,255,255,0.1); border: none; color: #d9ecec;
+      font-size: 11px; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .state-btn:hover { background: rgba(255,255,255,0.2); }
+    .nav { display: flex; flex-direction: column; gap: 6px; }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; border: none; background: transparent; color: #d2e4e4;
+      padding: 11px 12px; border-radius: 10px; cursor: pointer; font-size: 14px; text-align: left;
+    }
+    .nav-btn:hover { background: var(--bg-sidebar-hover); }
+    .nav-btn.active { background: var(--accent-teal); color: #fff; font-weight: 600; }
+    .badge {
+      background: rgba(255,255,255,0.16); color: #fff;
+      font-size: 11px; padding: 2px 8px; border-radius: 99px;
+    }
+    .sidebar-footer {
+      margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 12px; color: #9ec0c0; line-height: 1.5;
+    }
+    /* Main */
+    .main { flex: 1; padding: 24px 28px; overflow-y: auto; max-width: 1160px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .hero {
+      background: linear-gradient(135deg, #0f3a3a, #176964);
+      color: #fff; border-radius: var(--radius); padding: 26px 28px; margin-bottom: 18px;
+    }
+    .eyebrow {
+      display: inline-block; background: rgba(255,255,255,0.16); padding: 4px 10px;
+      border-radius: 99px; font-size: 12px; margin-bottom: 10px;
+    }
+    .hero h2 { margin: 0 0 8px; font-size: 24px; }
+    .hero p { margin: 0 0 16px; color: #daf0ef; line-height: 1.6; font-size: 14px; }
+    .cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--accent-amber); color: #1f1600; border: none; font-weight: 700;
+      padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+      padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; margin: 4px 0; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); }
+    .module-link {
+      display: flex; justify-content: space-between; align-items: center;
+      width: 100%; border: 1px solid var(--border); background: #fbfdfd;
+      border-radius: 10px; padding: 12px 14px; margin-top: 8px; cursor: pointer; text-align: left;
+    }
+    .module-link:hover { border-color: var(--accent-teal); background: #f0faf9; }
+    .pill {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px;
+      background: #e6f5f4; color: #0e6b63; font-weight: 600;
+    }
+    /* Micro Explainer (SVG + Controls + Subtitles) */
+    .stage-wrap {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; margin-top: 14px;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      padding: 10px 14px; background: #eef4f5; border-bottom: 1px solid var(--border);
+    }
+    .controls button, .controls select {
+      border: 1px solid #c5d4d7; background: #fff; color: var(--text-main);
+      padding: 6px 10px; border-radius: 7px; cursor: pointer; font-size: 13px;
+    }
+    .controls button.active-toggle { background: var(--accent-teal); color: #fff; border-color: var(--accent-teal); }
+    .svg-box { padding: 16px; display: flex; justify-content: center; background: #fafcfd; }
+    svg { width: 100%; max-width: 720px; height: auto; }
+    .node { fill: #ffffff; stroke: #8aa3a8; stroke-width: 2; transition: all 0.25s ease; }
+    .node.active { fill: #e0f7f5; stroke: #0f766e; stroke-width: 3.5; }
+    .arrow { stroke: #9bb1b5; stroke-width: 2.5; fill: none; transition: all 0.25s ease; }
+    .arrow.active { stroke: #f59e0b; stroke-width: 4; }
+    .caption-bar {
+      background: #102a2e; color: #ffffff; padding: 14px 18px; line-height: 1.6; font-size: 15px;
+    }
+    .caption-meta { font-size: 12px; color: #8fd8d2; margin-bottom: 4px; }
+    .step-dots { display: flex; gap: 6px; padding: 10px 14px; background: #f8fbfb; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    .step-dot {
+      border: 1px solid #c5d4d7; background: #fff; padding: 4px 10px; border-radius: 99px;
+      font-size: 12px; cursor: pointer;
+    }
+    .step-dot.current { background: var(--accent-teal); color: #fff; border-color: var(--accent-teal); }
+    /* Lab & Quiz */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 13px; margin-bottom: 4px; font-weight: 600; }
+    .field input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+    .quiz-opt {
+      display: block; width: 100%; text-align: left; padding: 10px 12px; margin-top: 8px;
+      border: 1px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer;
+    }
+    .quiz-opt.correct { background: #dcfce7; border-color: #16a34a; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; }
+    .explain { margin-top: 10px; padding: 10px 12px; background: #f0f9ff; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+    @media (max-width: 860px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .grid-4, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">學</div>
+      <div>
+        <h1 id="course-title"></h1>
+        <p id="course-subtitle"></p>
+      </div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-row"><span>學習總進度</span><strong id="sb-progress-text">0 / 0 (0%)</strong></div>
+      <div class="bar"><div id="sb-progress-bar"></div></div>
+      <div class="progress-row"><span>考點測驗</span><strong id="sb-quiz-text">0 / 0 題</strong></div>
+      <div class="state-actions">
+        <button class="state-btn" id="btn-export">匯出 JSON</button>
+        <button class="state-btn" id="btn-import">匯入 JSON</button>
+        <button class="state-btn" id="btn-reset">重設紀錄</button>
+        <input type="file" id="import-file" accept="application/json" hidden />
+      </div>
+    </div>
+
+    <nav class="nav" id="main-nav"></nav>
+
+    <div class="sidebar-footer">
+      <div id="course-instructor"></div>
+      <div id="course-tagline"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Tab 1: Overview -->
+    <section id="tab-overview" class="panel active">
+      <div class="hero">
+        <span class="eyebrow" id="hero-eyebrow"></span>
+        <h2 id="hero-title"></h2>
+        <p id="hero-desc"></p>
+        <div class="cta-row">
+          <button class="btn-primary" data-goto="tab-modules">開始單元學習</button>
+          <button class="btn-ghost" data-goto="tab-lab">開啟計算實驗室</button>
+          <button class="btn-ghost" data-goto="tab-quiz">挑戰考點測驗</button>
+        </div>
+      </div>
+      <div class="grid-4" id="kpi-grid"></div>
+      <div class="card" style="margin-bottom:18px;">
+        <h3 style="margin-top:0;">課程地圖（點擊單元直接進入學習）</h3>
+        <div class="grid-2" id="schedule-grid"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">四大題型解題心法（對應簡報 P.3）</h3>
+        <div class="grid-4" id="archetype-grid"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Interactive Modules + Micro Explainer -->
+    <section id="tab-modules" class="panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <span class="pill" id="mod-slide-ref"></span>
+            <h2 id="mod-title" style="margin:6px 0 4px;"></h2>
+            <p id="mod-summary" style="margin:0;color:var(--text-muted);font-size:14px;"></p>
+          </div>
+          <button class="btn-primary" id="btn-toggle-complete">標記本單元完成</button>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;" id="mod-selector"></div>
+
+        <!-- Micro Explainer Engine -->
+        <div class="stage-wrap">
+          <div class="controls">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="btn-play" aria-label="播放或暫停">▶ 播放</button>
+              <button id="btn-prev" aria-label="上一步">⏮ 上一步</button>
+              <button id="btn-next" aria-label="下一步">⏭ 下一步</button>
+              <button id="btn-restart" aria-label="重置">↺ 重置</button>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label for="speed-select" style="font-size:12px;">速度</label>
+              <select id="speed-select" aria-label="播放速度">
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2.0x</option>
+              </select>
+              <button id="btn-tts" class="active-toggle" aria-label="切換語音導覽">🔊 語音導覽：開</button>
+            </div>
+          </div>
+
+          <div class="svg-box">
+            <svg viewBox="0 0 700 180" role="img" aria-label="概念運作流程示意圖">
+              <defs>
+                <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                  <polygon points="0 0, 8 3, 0 6" fill="#7c969b"></polygon>
+                </marker>
+              </defs>
+              <rect id="node-1" class="node" x="20" y="55" width="145" height="70" rx="12"></rect>
+              <text x="92" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#102a2e">1. 輸入與邊界</text>
+              <text x="92" y="108" text-anchor="middle" font-size="11" fill="#52676b">靜態條件／輸入源</text>
+
+              <line id="arrow-1" class="arrow" x1="165" y1="90" x2="255" y2="90" marker-end="url(#arrowhead)"></line>
+
+              <rect id="node-2" class="node" x="265" y="55" width="165" height="70" rx="12"></rect>
+              <text x="347" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#102a2e">2. 核心轉換機制</text>
+              <text x="347" y="108" text-anchor="middle" font-size="11" fill="#52676b">狀態機／係數計算</text>
+
+              <line id="arrow-2" class="arrow" x1="430" y1="90" x2="520" y2="90" marker-end="url(#arrowhead)"></line>
+
+              <rect id="node-3" class="node" x="530" y="55" width="150" height="70" rx="12"></rect>
+              <text x="605" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#102a2e">3. 驗證與輸出</text>
+              <text x="605" y="108" text-anchor="middle" font-size="11" fill="#52676b">結果查核／管理行動</text>
+            </svg>
+          </div>
+
+          <div class="caption-bar">
+            <div class="caption-meta" id="caption-meta"></div>
+            <div id="caption-text"></div>
+          </div>
+          <div class="step-dots" id="step-dots"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Interactive Lab -->
+    <section id="tab-lab" class="panel">
+      <div class="card">
+        <h2 style="margin-top:0;">互動計算實驗室（教學示意範本）</h2>
+        <p style="color:var(--text-muted);font-size:14px;">修改參數即可即時觀察換算結果，協助釐清單位邊界（kWh → kgCO₂e → tCO₂e）。</p>
+        <div class="grid-2">
+          <div>
+            <div class="field">
+              <label for="calc-kwh">年節電量（kWh / 年）</label>
+              <input id="calc-kwh" type="number" value="100000" min="0" step="1000" />
+            </div>
+            <div class="field">
+              <label for="calc-ef">電力排放係數（kgCO₂e / kWh，教學示意值）</label>
+              <input id="calc-ef" type="number" value="0.494" min="0" step="0.001" />
+            </div>
+            <div class="field">
+              <label for="calc-capex">設備投資成本（萬元）</label>
+              <input id="calc-capex" type="number" value="120" min="0" step="5" />
+            </div>
+            <div class="field">
+              <label for="calc-price">平均電價（元 / kWh）</label>
+              <input id="calc-price" type="number" value="4.0" min="0" step="0.1" />
+            </div>
+          </div>
+          <div class="card" style="background:#f8fbfb;">
+            <div class="kpi-label">年減碳量（公噸 CO₂e）</div>
+            <div class="kpi-val" id="res-tco2e">0.00 tCO₂e</div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+            <div class="kpi-label">年節省電費（萬元）</div>
+            <div class="kpi-val" id="res-saving">0.0 萬元</div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+            <div class="kpi-label">簡單回收期（Simple Payback Period）</div>
+            <div class="kpi-val" id="res-pp">0.0 年</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Quiz -->
+    <section id="tab-quiz" class="panel">
+      <div class="card">
+        <h2 style="margin-top:0;">考點測驗中心</h2>
+        <div id="quiz-list"></div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Resources -->
+    <section id="tab-resources" class="panel">
+      <div class="card">
+        <h2 style="margin-top:0;">專題與資源索引</h2>
+        <div class="field">
+          <label for="res-search">關鍵字篩選</label>
+          <input id="res-search" type="search" placeholder="輸入關鍵字（例如：公式、法規、標準）..." />
+        </div>
+        <div id="resource-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 1. 單一資料真相源（跨年度改版僅修改此區塊）
+    const COURSE_DATA = {
+      storageKey: "interactive_teaching_webapp_state_v1",
+      title: "互動式教學網頁範本",
+      subtitle: "5 分頁中控台 × 可調速動畫與語音導覽",
+      eyebrow: "零後端、零外部 CDN｜雙層互動教學架構",
+      description: "將靜態投影片轉化為具備進度追蹤、可調速步驟動畫、Web Speech 語音導覽、同步字幕、即時試算與考點測驗的單檔互動教學網站。",
+      instructor: "授課講師：範例教師",
+      tagline: "從靜態簡報走向動態理解，從瞬間生成走向專業驗證。",
+      totalHours: "12h",
+      archetypes: [
+        { code: "01", name: "公式換算", desc: "先查核單位與邊界，再套入係數換算。" },
+        { code: "02", name: "量化判斷", desc: "運用回收期、折現或效能指標比較方案優先序。" },
+        { code: "03", name: "制度原理", desc: "精準辨識法規、標準或系統狀態機適用條件。" },
+        { code: "04", name: "複選情境", desc: "從實務案例排除常見誤區並找出正確改善順序。" }
+      ],
+      modules: [
+        {
+          id: "M01",
+          track: "單元一",
+          title: "核心機制與邊界盤點",
+          slideRef: "對應簡報 P.4–P.18",
+          summary: "透過三步驟互動動畫理解輸入條件、核心機制轉換與查核驗證閉環。",
+          steps: [
+            {
+              title: "步驟 1：定義輸入與邊界",
+              nodes: ["node-1"], arrows: [],
+              slideRef: "簡報 P.5",
+              narration: "第一步先確認分析邊界與輸入資料單位，避免後續計算或狀態推演發生基準錯置。"
+            },
+            {
+              title: "步驟 2：執行核心轉換機制",
+              nodes: ["node-1", "node-2"], arrows: ["arrow-1"],
+              slideRef: "簡報 P.10",
+              narration: "第二步將確認後的輸入送入核心轉換模組，依照既定公式或狀態轉移條件執行運算。"
+            },
+            {
+              title: "步驟 3：交叉查核與管理落地",
+              nodes: ["node-2", "node-3"], arrows: ["arrow-2"],
+              slideRef: "簡報 P.16",
+              narration: "最後一步驗證輸出結果的數量級與邏輯一致性，並產出可執行的改善與決策行動。"
+            }
+          ]
+        },
+        {
+          id: "M02",
+          track: "單元二",
+          title: "量化評估與異常除錯",
+          slideRef: "對應簡報 P.19–P.35",
+          summary: "練習辨識 AI 初稿中常見的單位錯誤、漏算邊界與狀態轉移盲點。",
+          steps: [
+            {
+              title: "步驟 1：抽查單位與數量級",
+              nodes: ["node-1"], arrows: [],
+              slideRef: "簡報 P.21",
+              narration: "審查任何模型或試算表時，第一關務必核對公斤與公噸、千瓦與千瓦小時是否誤用。"
+            },
+            {
+              title: "步驟 2：比對圖文與旁白一致性",
+              nodes: ["node-2"], arrows: ["arrow-1"],
+              slideRef: "簡報 P.27",
+              narration: "第二關檢查畫面高亮節點是否與字幕及語音描述完全同步，避免造成認知干擾。"
+            },
+            {
+              title: "步驟 3：重構為可複用教材",
+              nodes: ["node-3"], arrows: ["arrow-2"],
+              slideRef: "簡報 P.33",
+              narration: "修正錯誤後將資料抽離為結構化設定，確保未來跨年度更新既快又不容易出錯。"
+            }
+          ]
+        }
+      ],
+      quizzes: [
+        {
+          id: "Q1",
+          type: "01 公式換算",
+          prompt: "某廠年節電 100,000 kWh，若電力排放係數以 0.494 kgCO₂e/kWh 計，年減碳量為多少公噸（tCO₂e）？",
+          options: ["49,400 tCO₂e", "49.4 tCO₂e", "4.94 tCO₂e", "494 tCO₂e"],
+          answer: 1,
+          explanation: "100,000 × 0.494 = 49,400 kgCO₂e，除以 1,000 換算為 49.4 tCO₂e（對應簡報 P.12；最常見陷阱是忘記 kg 轉 t）。"
+        },
+        {
+          id: "Q2",
+          type: "03 制度原理",
+          prompt: "在跨網域沙箱 iframe 中開發單檔互動教學網頁時，下列哪項前端實踐最能避免執行錯誤？",
+          options: [
+            "直接無保護存取 localStorage 且依賴多個外部 CDN",
+            "將 localStorage 讀寫包在 try/catch 內，並採用零外部 CDN 內聯架構",
+            "使用不安全的動態字串程式碼求值來執行使用者輸入的公式",
+            "切換動畫步驟時讓多段語音同時疊加播放"
+          ],
+          answer: 1,
+          explanation: "沙箱環境可能阻擋 localStorage 與外部 CDN；使用 try/catch 降級搭配零外部依賴與 speechSynthesis.cancel() 最穩健。"
+        }
+      ],
+      resources: [
+        { category: "架構參考", title: "MDN Web Speech API 官方文件", url: "https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API" },
+        { category: "標準規範", title: "W3C WCAG 2.1 無障礙對比標準", url: "https://www.w3.org/TR/WCAG21/" }
+      ]
+    };
+
+    // 2. 安全狀態管理（相容沙箱環境）
+    const defaultState = () => ({ completedModules: [], quizAnswers: {} });
+    let appState = defaultState();
+
+    function loadState() {
+      try {
+        const raw = window.localStorage.getItem(COURSE_DATA.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.completedModules) && typeof parsed.quizAnswers === "object") {
+            appState = parsed;
+          }
+        }
+      } catch (e) { /* 沙箱降級為記憶體狀態 */ }
+    }
+    function saveState() {
+      try {
+        window.localStorage.setItem(COURSE_DATA.storageKey, JSON.stringify(appState));
+      } catch (e) { /* 沙箱忽略 */ }
+      renderProgress();
+    }
+
+    // 3. 語音與步驟動畫引擎狀態
+    let currentModuleIdx = 0;
+    let currentStepIdx = 0;
+    let isPlaying = false;
+    let ttsEnabled = typeof window.speechSynthesis !== "undefined";
+    let stepTimer = null;
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+      if (typeof window.speechSynthesis !== "undefined") { window.speechSynthesis.cancel(); }
+      document.getElementById("btn-play").textContent = "▶ 播放";
+    }
+
+    function speakText(text, onFinished) {
+      if (!ttsEnabled || typeof window.speechSynthesis === "undefined") {
+        onFinished();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const speed = parseFloat(document.getElementById("speed-select").value) || 1;
+      u.lang = "zh-TW";
+      u.rate = Math.min(2.0, Math.max(0.6, speed));
+      let settled = false;
+      const done = () => { if (!settled) { settled = true; onFinished(); } };
+      u.onend = done;
+      u.onerror = done;
+      window.speechSynthesis.speak(u);
+      // Fallback 防止部分瀏覽器未觸發 onend
+      const estMs = Math.max(2500, (text.length * 240) / u.rate + 1200);
+      stepTimer = setTimeout(done, estMs);
+    }
+
+    function renderStep(idx, autoSpeak) {
+      const mod = COURSE_DATA.modules[currentModuleIdx];
+      currentStepIdx = Math.max(0, Math.min(idx, mod.steps.length - 1));
+      const step = mod.steps[currentStepIdx];
+
+      ["node-1", "node-2", "node-3"].forEach(id => {
+        document.getElementById(id).classList.toggle("active", step.nodes.includes(id));
+      });
+      ["arrow-1", "arrow-2"].forEach(id => {
+        document.getElementById(id).classList.toggle("active", step.arrows.includes(id));
+      });
+
+      document.getElementById("caption-meta").textContent =
+        `Step ${currentStepIdx + 1} / ${mod.steps.length} ｜ ${step.title} ｜ ${step.slideRef}`;
+      document.getElementById("caption-text").textContent = step.narration;
+
+      const dotsWrap = document.getElementById("step-dots");
+      dotsWrap.textContent = "";
+      mod.steps.forEach((s, i) => {
+        const b = document.createElement("button");
+        b.className = "step-dot" + (i === currentStepIdx ? " current" : "");
+        b.textContent = `${i + 1}. ${s.title.replace(/^步驟\s*\d+：/, "")}`;
+        b.addEventListener("click", () => { stopPlayback(); renderStep(i, false); });
+        dotsWrap.appendChild(b);
+      });
+
+      if (autoSpeak && isPlaying) {
+        const speed = parseFloat(document.getElementById("speed-select").value) || 1;
+        const scheduleNext = () => {
+          if (!isPlaying) return;
+          if (currentStepIdx < mod.steps.length - 1) {
+            const delay = ttsEnabled ? 400 : Math.round(3200 / speed);
+            stepTimer = setTimeout(() => renderStep(currentStepIdx + 1, true), delay);
+          } else {
+            stopPlayback();
+          }
+        };
+        if (ttsEnabled) {
+          speakText(step.narration, scheduleNext);
+        } else {
+          scheduleNext();
+        }
+      }
+    }
+
+    // 4. 頁面渲染與分頁切換
+    const TABS = [
+      { id: "tab-overview", label: "課程總覽與課表", badge: () => COURSE_DATA.totalHours },
+      { id: "tab-modules", label: "單元互動學習室", badge: () => String(COURSE_DATA.modules.length) },
+      { id: "tab-lab", label: "互動計算實驗室", badge: () => "1" },
+      { id: "tab-quiz", label: "考點測驗中心", badge: () => `${COURSE_DATA.quizzes.length}題` },
+      { id: "tab-resources", label: "專題與資源索引", badge: () => String(COURSE_DATA.resources.length) }
+    ];
+
+    function switchTab(tabId) {
+      stopPlayback();
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === tabId));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+    }
+
+    function renderModuleView(modIdx) {
+      stopPlayback();
+      currentModuleIdx = modIdx;
+      const mod = COURSE_DATA.modules[modIdx];
+      document.getElementById("mod-slide-ref").textContent = `${mod.id}｜${mod.slideRef}`;
+      document.getElementById("mod-title").textContent = mod.title;
+      document.getElementById("mod-summary").textContent = mod.summary;
+
+      const done = appState.completedModules.includes(mod.id);
+      document.getElementById("btn-toggle-complete").textContent = done ? "✓ 已完成（點擊取消）" : "標記本單元完成";
+
+      const sel = document.getElementById("mod-selector");
+      sel.textContent = "";
+      COURSE_DATA.modules.forEach((m, i) => {
+        const b = document.createElement("button");
+        b.className = "step-dot" + (i === modIdx ? " current" : "");
+        b.textContent = `${m.id} ${m.title}`;
+        b.addEventListener("click", () => renderModuleView(i));
+        sel.appendChild(b);
+      });
+      renderStep(0, false);
+    }
+
+    function renderProgress() {
+      const totalMod = COURSE_DATA.modules.length;
+      const doneMod = appState.completedModules.length;
+      const pct = totalMod ? Math.round((doneMod / totalMod) * 100) : 0;
+
+      const totalQ = COURSE_DATA.quizzes.length;
+      const answeredIds = Object.keys(appState.quizAnswers);
+      const correctCount = answeredIds.filter(qid => {
+        const q = COURSE_DATA.quizzes.find(x => x.id === qid);
+        return q && appState.quizAnswers[qid] === q.answer;
+      }).length;
+
+      document.getElementById("sb-progress-text").textContent = `${doneMod} / ${totalMod} 單元 (${pct}%)`;
+      document.getElementById("sb-progress-bar").style.width = `${pct}%`;
+      document.getElementById("sb-quiz-text").textContent = `${answeredIds.length} / ${totalQ} 題`;
+
+      const kpiGrid = document.getElementById("kpi-grid");
+      kpiGrid.textContent = "";
+      const kpis = [
+        { label: "課程總規模", val: COURSE_DATA.totalHours, sub: `${totalMod} 個互動單元` },
+        { label: "我的單元進度", val: `${doneMod} / ${totalMod}`, sub: `完成率 ${pct}%` },
+        { label: "考點測驗正確率", val: answeredIds.length ? `${Math.round((correctCount / answeredIds.length) * 100)}%` : "尚未作答", sub: `已答 ${answeredIds.length} / ${totalQ} 題（對 ${correctCount} 題）` },
+        { label: "官方與參考資源", val: `${COURSE_DATA.resources.length} 筆`, sub: "完整原始連結可檢索" }
+      ];
+      kpis.forEach(k => {
+        const d = document.createElement("div");
+        d.className = "card";
+        const l = document.createElement("div"); l.className = "kpi-label"; l.textContent = k.label;
+        const v = document.createElement("div"); v.className = "kpi-val"; v.textContent = k.val;
+        const s = document.createElement("div"); s.className = "kpi-sub"; s.textContent = k.sub;
+        d.append(l, v, s);
+        kpiGrid.appendChild(d);
+      });
+    }
+
+    function renderQuizzes() {
+      const wrap = document.getElementById("quiz-list");
+      wrap.textContent = "";
+      COURSE_DATA.quizzes.forEach((q, qi) => {
+        const box = document.createElement("div");
+        box.className = "card";
+        box.style.marginBottom = "12px";
+
+        const badge = document.createElement("span"); badge.className = "pill"; badge.textContent = q.type;
+        const p = document.createElement("p"); p.style.fontWeight = "600"; p.textContent = `${qi + 1}. ${q.prompt}`;
+        box.append(badge, p);
+
+        const chosen = appState.quizAnswers[q.id];
+        q.options.forEach((opt, oi) => {
+          const btn = document.createElement("button");
+          btn.className = "quiz-opt";
+          if (chosen !== undefined) {
+            if (oi === q.answer) btn.classList.add("correct");
+            else if (oi === chosen) btn.classList.add("wrong");
+          }
+          btn.textContent = `${String.fromCharCode(65 + oi)}. ${opt}`;
+          btn.addEventListener("click", () => {
+            appState.quizAnswers[q.id] = oi;
+            saveState();
+            renderQuizzes();
+          });
+          box.appendChild(btn);
+        });
+
+        if (chosen !== undefined) {
+          const exp = document.createElement("div");
+          exp.className = "explain";
+          exp.textContent = (chosen === q.answer ? "✓ 答對！" : "✗ 再核對一次：") + " " + q.explanation;
+          box.appendChild(exp);
+        }
+        wrap.appendChild(box);
+      });
+    }
+
+    function renderResources(keyword = "") {
+      const wrap = document.getElementById("resource-list");
+      wrap.textContent = "";
+      const kw = keyword.trim().toLowerCase();
+      COURSE_DATA.resources
+        .filter(r => !kw || r.title.toLowerCase().includes(kw) || r.category.toLowerCase().includes(kw))
+        .forEach(r => {
+          const d = document.createElement("div");
+          d.className = "card";
+          d.style.marginBottom = "10px";
+          const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = r.category;
+          const h = document.createElement("div"); h.style.fontWeight = "600"; h.style.margin = "6px 0 4px"; h.textContent = r.title;
+          const a = document.createElement("a");
+          a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          a.textContent = r.url; // 完整顯示原始 URL 不截斷
+          d.append(pill, h, a);
+          wrap.appendChild(d);
+        });
+    }
+
+    function updateCalc() {
+      const kwh = parseFloat(document.getElementById("calc-kwh").value) || 0;
+      const ef = parseFloat(document.getElementById("calc-ef").value) || 0;
+      const capex = parseFloat(document.getElementById("calc-capex").value) || 0;
+      const price = parseFloat(document.getElementById("calc-price").value) || 0;
+      const tco2e = (kwh * ef) / 1000;
+      const savingWan = (kwh * price) / 10000;
+      const pp = savingWan > 0 ? capex / savingWan : 0;
+      document.getElementById("res-tco2e").textContent = `${tco2e.toFixed(2)} tCO₂e`;
+      document.getElementById("res-saving").textContent = `${savingWan.toFixed(1)} 萬元`;
+      document.getElementById("res-pp").textContent = savingWan > 0 ? `${pp.toFixed(1)} 年` : "無法計算";
+    }
+
+    // 5. 初始化綁定
+    function init() {
+      loadState();
+      document.getElementById("course-title").textContent = COURSE_DATA.title;
+      document.getElementById("course-subtitle").textContent = COURSE_DATA.subtitle;
+      document.getElementById("course-instructor").textContent = COURSE_DATA.instructor;
+      document.getElementById("course-tagline").textContent = COURSE_DATA.tagline;
+      document.getElementById("hero-eyebrow").textContent = COURSE_DATA.eyebrow;
+      document.getElementById("hero-title").textContent = COURSE_DATA.title;
+      document.getElementById("hero-desc").textContent = COURSE_DATA.description;
+
+      const nav = document.getElementById("main-nav");
+      TABS.forEach((t, i) => {
+        const b = document.createElement("button");
+        b.className = "nav-btn" + (i === 0 ? " active" : "");
+        b.dataset.tab = t.id;
+        const lbl = document.createElement("span"); lbl.textContent = t.label;
+        const bg = document.createElement("span"); bg.className = "badge"; bg.textContent = t.badge();
+        b.append(lbl, bg);
+        b.addEventListener("click", () => switchTab(t.id));
+        nav.appendChild(b);
+      });
+
+      document.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.goto));
+      });
+
+      const sch = document.getElementById("schedule-grid");
+      COURSE_DATA.modules.forEach((m, i) => {
+        const b = document.createElement("button");
+        b.className = "module-link";
+        const left = document.createElement("div");
+        const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = `${m.id} · ${m.track}`;
+        const title = document.createElement("div"); title.style.fontWeight = "700"; title.style.marginTop = "4px"; title.textContent = m.title;
+        left.append(pill, title);
+        const arrow = document.createElement("span"); arrow.textContent = ">";
+        b.append(left, arrow);
+        b.addEventListener("click", () => { renderModuleView(i); switchTab("tab-modules"); });
+        sch.appendChild(b);
+      });
+
+      const arch = document.getElementById("archetype-grid");
+      COURSE_DATA.archetypes.forEach(a => {
+        const d = document.createElement("div"); d.className = "card"; d.style.background = "#f8fbfb";
+        const code = document.createElement("span"); code.className = "pill"; code.textContent = a.code;
+        const h = document.createElement("div"); h.style.fontWeight = "700"; h.style.margin = "8px 0 4px"; h.textContent = a.name;
+        const p = document.createElement("div"); p.style.fontSize = "13px"; p.style.color = "var(--text-muted)"; p.textContent = a.desc;
+        d.append(code, h, p);
+        arch.appendChild(d);
+      });
+
+      // Controls
+      document.getElementById("btn-play").addEventListener("click", () => {
+        if (isPlaying) { stopPlayback(); return; }
+        isPlaying = true;
+        document.getElementById("btn-play").textContent = "⏸ 暫停";
+        renderStep(currentStepIdx, true);
+      });
+      document.getElementById("btn-prev").addEventListener("click", () => { stopPlayback(); renderStep(currentStepIdx - 1, false); });
+      document.getElementById("btn-next").addEventListener("click", () => { stopPlayback(); renderStep(currentStepIdx + 1, false); });
+      document.getElementById("btn-restart").addEventListener("click", () => { stopPlayback(); renderStep(0, false); });
+      document.getElementById("speed-select").addEventListener("change", () => {
+        if (isPlaying) {
+          if (stepTimer) clearTimeout(stepTimer);
+          renderStep(currentStepIdx, true);
+        }
+      });
+
+      const ttsBtn = document.getElementById("btn-tts");
+      if (typeof window.speechSynthesis === "undefined") {
+        ttsBtn.textContent = "🔇 純字幕模式";
+        ttsBtn.disabled = true;
+        ttsBtn.classList.remove("active-toggle");
+      } else {
+        ttsBtn.addEventListener("click", () => {
+          ttsEnabled = !ttsEnabled;
+          if (!ttsEnabled) window.speechSynthesis.cancel();
+          ttsBtn.textContent = ttsEnabled ? "🔊 語音導覽：開" : "🔇 語音導覽：關";
+          ttsBtn.classList.toggle("active-toggle", ttsEnabled);
+        });
+      }
+
+      document.getElementById("btn-toggle-complete").addEventListener("click", () => {
+        const id = COURSE_DATA.modules[currentModuleIdx].id;
+        const idx = appState.completedModules.indexOf(id);
+        if (idx >= 0) appState.completedModules.splice(idx, 1);
+        else appState.completedModules.push(id);
+        saveState();
+        renderModuleView(currentModuleIdx);
+      });
+
+      // State Export / Import / Reset
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "learning_progress.json"; a.click();
+        URL.revokeObjectURL(url);
+      });
+      const importInput = document.getElementById("import-file");
+      document.getElementById("btn-import").addEventListener("click", () => importInput.click());
+      importInput.addEventListener("change", (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed.completedModules) && typeof parsed.quizAnswers === "object") {
+              appState = parsed;
+              saveState();
+              renderModuleView(currentModuleIdx);
+              renderQuizzes();
+            }
+          } catch (e) { /* 忽略格式錯誤 */ }
+        };
+        reader.readAsText(file);
+        importInput.value = "";
+      });
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        if (window.confirm("確定要重設所有單元進度與測驗紀錄嗎？")) {
+          appState = defaultState();
+          saveState();
+          renderModuleView(currentModuleIdx);
+          renderQuizzes();
+        }
+      });
+
+      ["calc-kwh", "calc-ef", "calc-capex", "calc-price"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateCalc);
+      });
+      document.getElementById("res-search").addEventListener("input", (e) => renderResources(e.target.value));
+
+      renderProgress();
+      renderModuleView(0);
+      renderQuizzes();
+      renderResources();
+      updateCalc();
+    }
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+name: interactive_teaching_webapp_builder
+version: 1.0.0
+language: zh-TW
+description: 靜態投影片轉互動式教學網頁：5 分頁課程中控台＋可調速動畫／語音導覽／同步字幕引擎＋四重抓錯自審閉環
+entry: SKILL.md

@@ -1,5 +1,5 @@
 # OMNI-AI SKILL INDEX (全生態唯讀盤點共享索引)
-> **Updated**: 2026-12-20 10:48 | **Total**: 78 (☁️ 雲端可用 78 / 🔗 跨端同步 75 / 🟠 疑似重複 0) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
+> **Updated**: 2026-12-26 12:48 | **Total**: 79 (☁️ 雲端可用 79 / 🔗 跨端同步 76 / 🟠 疑似重複 0) | **SSOT 軟連結共用**：Gemini / Claude / Codex / Agents
 > **鐵律**: 全程唯讀不刪改任何檔案（清理須確認並歸檔至 `_archive/`）；Symlink 指向 `~/central-ai-skills/skills` 自動合併為單一卡片不重複警示；本機路徑已遮罩為 `~/...`；查無真實日誌時使用次數一律標示「未知」。
 
 | 技能名稱 | 部署與跨端狀態 | 來源 | 用途分類 | 健康狀態 | 依賴標記 | 使用次數 | 中文簡介 |
@@ -82,3 +82,4 @@
 | `zn-distractor-error-analysis` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 教育測驗 | 🟢 正常 | 免Key免費 | 未知 | 鎖定補充 Skill 5/5（ZeKaiNie／誘答設計／錯題剖析）：強化考場陷阱選項設計與出題者視角逐項誘答 |
 | `zn-source-grounding` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 程式開發 | 🟢 正常 | 免Key免費 | 未知 | 鎖定補充 Skill 4/5（ZeKaiNie／講義溯源防幻覺／依據本地講義出題）：強制所有考點、公式與試題溯 |
 | `zh-tw-professional-infographic` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 影音多媒體 | 🟢 正常 | 免Key免費 | 未知 | 繁體中文專業資訊圖表生成，管控圖表品質、字級下限、字距行距、防模糊與對比，逐字校對。 |
+| `interactive-teaching-webapp-builder` | ☁️雲端＋🔗 跨端共用（Gemini / Claude / Codex / Agents） | 雲端倉庫 (Central/skills) | 教育測驗 | 🟢 正常 | 免Key免費 | 未知 | 靜態投影片轉零後端互動式教學網頁：5 分頁中控台＋可調速動畫／語音導覽／同步字幕引擎＋四重抓錯自審閉環。 |
